@@ -8,8 +8,18 @@ jobs:
       packages: write
     steps:
       - uses: actions/checkout@v4
-      - name: Clean Dockerfile encoding
-        run: sed -i 's/^\xEF\xBB\xBF//; s/^[[:space:]]*//' Dockerfile
+      - name: Write clean Dockerfile
+        run: |
+          cat << 'EOF' > Dockerfile
+          FROM python:3.11-slim
+          RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg nodejs && rm -rf /var/lib/apt/lists/*
+          WORKDIR /app
+          COPY requirements.txt .
+          RUN pip install --no-cache-dir -r requirements.txt
+          COPY . .
+          EXPOSE 8000
+          CMD ["sh", "-c", "uvicorn app:app --host 0.0.0.0 --port ${PORT:-8000}"]
+          EOF
       - uses: docker/login-action@v3
         with:
           registry: ghcr.io
