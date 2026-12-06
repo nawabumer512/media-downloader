@@ -1,169 +1,234 @@
 import os
-import sys
+import re
 import uuid
-import glob
-import time
-import shutil
 import subprocess
-from pathlib import Path
-from fastapi import FastAPI, Request, Form, HTTPException, BackgroundTasks
-from fastapi.responses import HTMLResponse, FileResponse, JSONResponse
+from typing import List
+from fastapi import FastAPI, Request, UploadFile, File, Form, BackgroundTasks, HTTPException
+from fastapi.responses import HTMLResponse, FileResponse
 from fastapi.templating import Jinja2Templates
+from PIL import Image
+import yt_dlp
 
-app = FastAPI(title="Personal Media Downloader")
+app = FastAPI()
 templates = Jinja2Templates(directory="templates")
 
-DOWNLOAD_DIR = Path("downloads")
-DOWNLOAD_DIR.mkdir(exist_ok=True)
-
-# Change this PIN for your Admin Panel updates
-ADMIN_PIN = "1234"
+TMP_DIR = "/tmp/media_work"
+COOKIE_FILE = "/tmp/cookies.txt"
+os.makedirs(TMP_DIR, exist_ok=True)
 
 
-def cleanup_old_files(max_age_seconds: int = 3600):
-    """Deletes temporary files older than 1 hour to keep disk space clean."""
-    now = time.time()
-    for f in DOWNLOAD_DIR.glob("*"):
-        if f.is_file() and (now - f.stat().st_mtime) > max_age_seconds:
-            try:
-                f.unlink()
-            except OSError:
-                pass
+def cleanup_files(*paths: str):
+    for path in paths:
+        try:
+            if path and os.path.exists(path):
+                os.remove(path)
+        except OSError:
+            pass
 
 
-def remove_file(path: str):
-    """Deletes a specific file right after it finishes downloading to iPhone/PC."""
-    try:
-        if os.path.exists(path):
-            os.remove(path)
-    except OSError:
-        pass
+def safe_name(name: str) -> str:
+    cleaned = re.sub(r"[^a-zA-Z0-9._-]+", "_", name).strip("_")
+    return cleaned[:80] or "download"
 
 
-def get_ytdlp_version() -> str:
-    try:
-        res = subprocess.run(
-            [sys.executable, "-m", "yt_dlp", "--version"],
-            capture_output=True, text=True, check=True
-        )
-        return res.stdout.strip()
-    except Exception:
-        return "Unknown"
+@app.get("/health")
+async def health_check():
+    return {"status": "ok"}
 
 
 @app.get("/", response_class=HTMLResponse)
 async def home(request: Request):
-    cleanup_old_files()
+    has_cookies = os.path.exists(COOKIE_FILE) and os.path.getsize(COOKIE_FILE) > 0
     return templates.TemplateResponse(
-        "index.html",
-        {"request": request, "ytdlp_version": get_ytdlp_version()}
+        "index.html", {"request": request, "has_cookies": has_cookies}
     )
 
 
-@app.post("/download")
+@app.post("/api/upload-cookies")
+async def upload_cookies(file: UploadFile = File(...)):
+    content = await file.read()
+    if not content.strip():
+        raise HTTPException(status_code=400, detail="Uploaded cookies file is empty.")
+    with open(COOKIE_FILE, "wb") as f:
+        f.write(content)
+    return {"status": "ok", "message": "cookies.txt saved on server."}
+
+
+@app.post("/api/download")
 async def download_media(
     background_tasks: BackgroundTasks,
     url: str = Form(...),
-    media_type: str = Form(...),  # "audio" or "video"
-    quality: str = Form(...)      # "128", "256", "320" OR "360", "480", "720", "1080", "1440", "2160"
+    mode: str = Form("audio"),
+    quality: str = Form("256"),
 ):
-    url = url.strip()
-    if not url.startswith(("http://", "https://")):
-        raise HTTPException(status_code=400, detail="Invalid URL provided.")
+    job_id = uuid.uuid4().hex[:8]
+    out_template = os.path.join(TMP_DIR, f"{job_id}_%(title).60s.%(ext)s")
 
-    job_id = str(uuid.uuid4())[:8]
-    output_template = str(DOWNLOAD_DIR / f"%(title).80s_{job_id}.%(ext)s")
+    base_opts = {
+        "outtmpl": out_template,
+        "quiet": True,
+        "no_warnings": True,
+        "nocheckcertificate": True,
+    }
+    if os.path.exists(COOKIE_FILE) and os.path.getsize(COOKIE_FILE) > 0:
+        base_opts["cookiefile"] = COOKIE_FILE
 
-    # Base yt-dlp command using the active Python environment
-    cmd = [
-        sys.executable, "-m", "yt_dlp",
-        "--no-playlist",
-        "--js-runtimes", "node",
-        "-o", output_template
-    ]
-
-    if media_type == "audio":
-        # Validate bitrate
-        bitrate = quality if quality in {"128", "256", "320"} else "192"
-        cmd.extend([
-            "-x",
-            "--audio-format", "mp3",
-            "--audio-quality", f"{bitrate}k",
-            url
-        ])
-    else:
-        # Video resolution mapping (includes 2K = 1440p and 4K = 2160p)
-        height_map = {
-            "360": "360",
-            "480": "480",
-            "720": "720",
-            "1080": "1080",
-            "1440": "1440",  # 2K
-            "2160": "2160",  # 4K
+    if mode == "audio":
+        bitrate = quality if quality in {"128", "256", "320"} else "256"
+        ydl_opts = {
+            **base_opts,
+            "format": "bestaudio/best",
+            "postprocessors": [
+                {
+                    "key": "FFmpegExtractAudio",
+                    "preferredcodec": "mp3",
+                    "preferredquality": bitrate,
+                }
+            ],
         }
-        max_h = height_map.get(quality, "1080")
-
-        # Prefer H.264/AAC mp4 for seamless iPhone playback; fallback to best available for 2K/4K
-        fmt = (
-            f"bestvideo[height<={max_h}][vcodec^=avc1]+bestaudio[acodec^=mp4a]/"
-            f"bestvideo[height<={max_h}]+bestaudio/"
-            f"best[height<={max_h}]"
-        )
-        cmd.extend([
-            "-f", fmt,
-            "--merge-output-format", "mp4",
-            url
-        ])
+    else:
+        height = quality if quality in {"360", "480", "720", "1080"} else "720"
+        ydl_opts = {
+            **base_opts,
+            "format": f"bestvideo[height<={height}][ext=mp4]+bestaudio[ext=m4a]/best[height<={height}][ext=mp4]/best",
+            "merge_output_format": "mp4",
+        }
 
     try:
-        process = subprocess.run(cmd, capture_output=True, text=True, timeout=600)
-        if process.returncode != 0:
-            error_msg = process.stderr.strip().splitlines()[-1] if process.stderr else "Download failed."
-            raise HTTPException(status_code=500, detail=f"Engine error: {error_msg}")
-    except subprocess.TimeoutExpired:
-        raise HTTPException(status_code=504, detail="Download timed out (limit: 10 minutes).")
+        with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+            info = ydl.extract_info(url, download=True)
+            title = safe_name(info.get("title", "media"))
 
-    # Locate the generated file using the unique job_id
-    matched_files = glob.glob(str(DOWNLOAD_DIR / f"*_{job_id}.*"))
-    if not matched_files:
-        raise HTTPException(status_code=500, detail="File was processed but could not be located.")
+        created = [
+            os.path.join(TMP_DIR, f)
+            for f in os.listdir(TMP_DIR)
+            if f.startswith(f"{job_id}_")
+        ]
+        if not created:
+            raise HTTPException(status_code=500, detail="No output file produced.")
 
-    final_path = matched_files[0]
-    # Clean filename for the browser download prompt (strip the _job_id suffix)
-    clean_name = os.path.basename(final_path).replace(f"_{job_id}", "")
+        file_path = created[0]
+        ext = os.path.splitext(file_path)[1]
+        background_tasks.add_task(cleanup_files, *created)
+        return FileResponse(file_path, filename=f"{title}{ext}")
+    except Exception as exc:
+        leftovers = [
+            os.path.join(TMP_DIR, f)
+            for f in os.listdir(TMP_DIR)
+            if f.startswith(f"{job_id}_")
+        ]
+        cleanup_files(*leftovers)
+        raise HTTPException(status_code=400, detail=str(exc))
 
-    # Schedule deletion after the browser finishes receiving the file
-    background_tasks.add_task(remove_file, final_path)
 
+@app.post("/api/convert-audio")
+async def convert_video_to_audio(
+    background_tasks: BackgroundTasks,
+    file: UploadFile = File(...),
+    bitrate: str = Form("320k"),
+):
+    if bitrate not in {"128k", "256k", "320k"}:
+        bitrate = "320k"
+
+    job_id = uuid.uuid4().hex[:8]
+    ext = os.path.splitext(file.filename or "input.mp4")[1] or ".mp4"
+    base_name = safe_name(os.path.splitext(file.filename or "audio")[0])
+    in_path = os.path.join(TMP_DIR, f"{job_id}_in{ext}")
+    out_path = os.path.join(TMP_DIR, f"{job_id}_{base_name}_{bitrate}.mp3")
+
+    with open(in_path, "wb") as f:
+        while chunk := await file.read(1024 * 1024):
+            f.write(chunk)
+
+    cmd = [
+        "ffmpeg", "-y", "-i", in_path,
+        "-vn", "-acodec", "libmp3lame", "-b:a", bitrate,
+        out_path,
+    ]
+    res = subprocess.run(cmd, capture_output=True, text=True)
+    if res.returncode != 0 or not os.path.exists(out_path):
+        cleanup_files(in_path, out_path)
+        raise HTTPException(status_code=500, detail="Audio conversion failed.")
+
+    background_tasks.add_task(cleanup_files, in_path, out_path)
     return FileResponse(
-        path=final_path,
-        filename=clean_name,
-        media_type="application/octet-stream"
+        out_path,
+        media_type="audio/mpeg",
+        filename=f"{base_name}_{bitrate}.mp3",
     )
 
 
-@app.post("/admin/update-engine")
-async def update_engine(pin: str = Form(...), channel: str = Form("stable")):
-    if pin != ADMIN_PIN:
-        return JSONResponse(status_code=403, content={"status": "error", "message": "Invalid Admin PIN."})
+@app.post("/api/compress-video")
+async def compress_video(
+    background_tasks: BackgroundTasks,
+    file: UploadFile = File(...),
+    crf: str = Form("28"),
+):
+    if crf not in {"24", "28", "32"}:
+        crf = "28"
 
-    # Supports both stable PyPI release and nightly pre-release (useful when YouTube updates break extractors)
-    pkg = "yt-dlp[default]"
-    cmd = [sys.executable, "-m", "pip", "install", "-U"]
-    if channel == "nightly":
-        cmd.append("--pre")
-    cmd.append(pkg)
+    job_id = uuid.uuid4().hex[:8]
+    ext = os.path.splitext(file.filename or "input.mp4")[1] or ".mp4"
+    base_name = safe_name(os.path.splitext(file.filename or "video")[0])
+    in_path = os.path.join(TMP_DIR, f"{job_id}_in{ext}")
+    out_path = os.path.join(TMP_DIR, f"{job_id}_{base_name}_compressed.mp4")
+
+    with open(in_path, "wb") as f:
+        while chunk := await file.read(1024 * 1024):
+            f.write(chunk)
+
+    cmd = [
+        "ffmpeg", "-y", "-i", in_path,
+        "-vf", "scale='min(1280,iw)':-2",
+        "-vcodec", "libx264", "-crf", crf, "-preset", "veryfast",
+        "-acodec", "aac", "-b:a", "128k",
+        out_path,
+    ]
+    res = subprocess.run(cmd, capture_output=True, text=True)
+    if res.returncode != 0 or not os.path.exists(out_path):
+        cleanup_files(in_path, out_path)
+        raise HTTPException(status_code=500, detail="Video compression failed.")
+
+    background_tasks.add_task(cleanup_files, in_path, out_path)
+    return FileResponse(
+        out_path,
+        media_type="video/mp4",
+        filename=f"{base_name}_compressed.mp4",
+    )
+
+
+@app.post("/api/images-to-pdf")
+async def images_to_pdf(
+    background_tasks: BackgroundTasks,
+    files: List[UploadFile] = File(...),
+):
+    job_id = uuid.uuid4().hex[:8]
+    temp_paths = []
+    pil_images = []
 
     try:
-        res = subprocess.run(cmd, capture_output=True, text=True, check=True, timeout=180)
-        new_version = get_ytdlp_version()
-        return {
-            "status": "success",
-            "version": new_version,
-            "log": res.stdout.strip().splitlines()[-3:]
-        }
-    except subprocess.CalledProcessError as e:
-        return JSONResponse(
-            status_code=500,
-            content={"status": "error", "message": e.stderr or "Update failed."}
+        for idx, upload in enumerate(files):
+            in_path = os.path.join(TMP_DIR, f"{job_id}_img_{idx}")
+            with open(in_path, "wb") as f:
+                while chunk := await upload.read(1024 * 1024):
+                    f.write(chunk)
+            temp_paths.append(in_path)
+            img = Image.open(in_path).convert("RGB")
+            pil_images.append(img)
+
+        if not pil_images:
+            raise HTTPException(status_code=400, detail="No valid images uploaded.")
+
+        out_pdf = os.path.join(TMP_DIR, f"{job_id}_document.pdf")
+        temp_paths.append(out_pdf)
+        pil_images[0].save(out_pdf, save_all=True, append_images=pil_images[1:])
+
+        background_tasks.add_task(cleanup_files, *temp_paths)
+        return FileResponse(
+            out_pdf,
+            media_type="application/pdf",
+            filename="combined_document.pdf",
         )
+    except Exception as exc:
+        cleanup_files(*temp_paths)
+        raise HTTPException(status_code=400, detail=str(exc))
