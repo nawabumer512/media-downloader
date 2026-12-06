@@ -31,16 +31,13 @@ def safe_name(name: str) -> str:
     return cleaned[:80] or "download"
 
 
-@app.get("/health")
-async def health_check():
-    return {"status": "ok"}
-
-
 @app.get("/", response_class=HTMLResponse)
 async def home(request: Request):
     has_cookies = os.path.exists(COOKIE_FILE) and os.path.getsize(COOKIE_FILE) > 0
     return templates.TemplateResponse(
-        "index.html", {"request": request, "has_cookies": has_cookies}
+        request=request,
+        name="index.html",
+        context={"has_cookies": has_cookies},
     )
 
 
