@@ -2,235 +2,175 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
-  <title>YDM Web — Media Downloader</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Personal Daily Utility</title>
   <style>
-    :root {
-      --bg: #0f172a;
-      --card: #1e293b;
-      --border: #334155;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --accent: #22c55e;
-      --accent-hover: #16a34a;
-      --danger: #ef4444;
-    }
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body {
-      margin: 0; background: var(--bg); color: var(--text);
-      display: flex; justify-content: center; align-items: center;
-      min-height: 100vh; padding: 16px;
-    }
-    .container {
-      width: 100%; max-width: 440px; background: var(--card);
-      border: 1px solid var(--border); border-radius: 16px; padding: 24px;
-      box-shadow: 0 10px 25px rgba(0,0,0,0.4);
-    }
-    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
-    .header h1 { font-size: 1.25rem; margin: 0; }
-    .admin-btn {
-      background: transparent; border: 1px solid var(--border); color: var(--muted);
-      padding: 6px 10px; border-radius: 8px; font-size: 0.8rem; cursor: pointer;
-    }
-    .admin-btn:hover { color: var(--text); border-color: var(--muted); }
-    label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 6px; }
-    input[type="url"], input[type="password"], select {
-      width: 100%; padding: 12px; border-radius: 10px; border: 1px solid var(--border);
-      background: var(--bg); color: var(--text); font-size: 1rem; margin-bottom: 16px;
-    }
-    .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 16px; }
-    .tab {
-      padding: 10px; text-align: center; border-radius: 10px; border: 1px solid var(--border);
-      background: var(--bg); color: var(--muted); cursor: pointer; font-weight: 600;
-    }
-    .tab.active { background: var(--accent); color: #052e16; border-color: var(--accent); }
-    .btn-primary {
-      width: 100%; padding: 14px; border: none; border-radius: 10px;
-      background: var(--accent); color: #052e16; font-size: 1rem; font-weight: 700;
-      cursor: pointer; transition: 0.15s;
-    }
-    .btn-primary:hover { background: var(--accent-hover); }
-    .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
-    .status {
-      margin-top: 14px; font-size: 0.88rem; text-align: center;
-      color: var(--muted); min-height: 20px; word-break: break-word;
-    }
-    .status.error { color: var(--danger); }
-    .status.success { color: var(--accent); }
-    .footer { margin-top: 18px; text-align: center; font-size: 0.75rem; color: var(--muted); }
-
-    /* Admin Panel Box */
-    .admin-panel {
-      display: none; margin-top: 18px; padding-top: 18px;
-      border-top: 1px dashed var(--border);
-    }
-    .admin-panel.open { display: block; }
-    .btn-secondary {
-      width: 100%; padding: 10px; border-radius: 8px; border: 1px solid var(--border);
-      background: #334155; color: var(--text); font-weight: 600; cursor: pointer;
-    }
+    body { margin: 0; background: #0f172a; color: #f8fafc; padding: 16px; display: flex; justify-content: center; }
+    .card { width: 100%; max-width: 540px; background: #1e293b; border-radius: 16px; padding: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.4); }
+    h1 { font-size: 1.35rem; margin: 0 0 14px; text-align: center; }
+    .tabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 18px; }
+    .tab { background: #334155; color: #cbd5e1; border: none; padding: 10px 4px; border-radius: 10px; font-size: 0.78rem; font-weight: 600; cursor: pointer; }
+    .tab.active { background: #3b82f6; color: #fff; }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    label { display: block; font-size: 0.85rem; color: #94a3b8; margin: 10px 0 6px; }
+    input, select, button.submit { width: 100%; padding: 12px; border-radius: 10px; border: 1px solid #334155; background: #0f172a; color: #f8fafc; font-size: 0.95rem; }
+    button.submit { background: #22c55e; border: none; font-weight: 600; margin-top: 14px; cursor: pointer; color: #052e16; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    #status { margin-top: 14px; font-size: 0.85rem; color: #f87171; text-align: center; min-height: 20px; word-break: break-word; }
+    .badge { font-size: 0.78rem; color: #94a3b8; text-align: center; margin-bottom: 10px; }
   </style>
 </head>
 <body>
-  <div class="container">
-    <div class="header">
-      <h1>YDM Web</h1>
-      <button type="button" class="admin-btn" onclick="toggleAdmin()">Admin / Update</button>
+  <div class="card">
+    <h1>Personal Daily Utility</h1>
+    <div class="tabs">
+      <button class="tab active" onclick="showTab('dl', this)">Download</button>
+      <button class="tab" onclick="showTab('mp3', this)">Vid→MP3</button>
+      <button class="tab" onclick="showTab('comp', this)">Compress</button>
+      <button class="tab" onclick="showTab('pdf', this)">Img→PDF</button>
+      <button class="tab" onclick="showTab('cook', this)">Cookies</button>
     </div>
 
-    <form id="dlForm">
-      <label for="url">Video / Audio URL (YouTube &amp; more)</label>
-      <input type="url" id="url" name="url" placeholder="https://youtu.be/..." required />
-
-      <label>Format</label>
-      <div class="tabs">
-        <div class="tab active" id="tabVideo" onclick="setType('video')">Video (MP4)</div>
-        <div class="tab" id="tabAudio" onclick="setType('audio')">Audio (MP3)</div>
+    <form id="dl" class="panel active" onsubmit="submitDownload(event, '/api/download')">
+      <label>Video / Audio URL (YouTube, TikTok, IG, X)</label>
+      <input type="url" name="url" placeholder="https://..." required />
+      <div class="row">
+        <div>
+          <label>Format</label>
+          <select name="mode" id="dlMode" onchange="updateQualities()">
+            <option value="audio">Audio (MP3)</option>
+            <option value="video">Video (MP4)</option>
+          </select>
+        </div>
+        <div>
+          <label>Quality</label>
+          <select name="quality" id="dlQuality">
+            <option value="256">256 kbps (Recommended)</option>
+            <option value="320">320 kbps (High Quality)</option>
+            <option value="128">128 kbps (Small)</option>
+          </select>
+        </div>
       </div>
-      <input type="hidden" id="mediaType" name="media_type" value="video" />
-
-      <label for="quality" id="qualityLabel">Video Resolution</label>
-      <select id="quality" name="quality"></select>
-
-      <button type="submit" class="btn-primary" id="submitBtn">Download</button>
+      <button type="submit" class="submit">Download</button>
     </form>
 
-    <div class="status" id="statusMsg"></div>
-
-    <!-- 1-Click Engine Updater Panel -->
-    <div class="admin-panel" id="adminPanel">
-      <label>Engine Version: <strong id="verDisplay">{{ ytdlp_version }}</strong></label>
-      <input type="password" id="adminPin" placeholder="Enter Admin PIN" />
-      <select id="updateChannel">
-        <option value="stable">Stable Release (Recommended)</option>
-        <option value="nightly">Nightly Build (Latest YouTube Fixes)</option>
+    <form id="mp3" class="panel" onsubmit="submitDownload(event, '/api/convert-audio')">
+      <label>Select Video File (.mp4, .mov, .mkv)</label>
+      <input type="file" name="file" accept="video/*,audio/*" required />
+      <label>MP3 Bitrate</label>
+      <select name="bitrate">
+        <option value="320k">320 kbps (High Quality)</option>
+        <option value="256k">256 kbps (Balanced)</option>
+        <option value="128k">128 kbps (Small File)</option>
       </select>
-      <button type="button" class="btn-secondary" id="updateBtn" onclick="runUpdate()">
-        1-Click Update Engine
-      </button>
-      <div class="status" id="adminStatus"></div>
-    </div>
+      <button type="submit" class="submit">Convert to MP3</button>
+    </form>
 
-    <div class="footer">By Umer • Built for PC &amp; iPhone Safari</div>
+    <form id="comp" class="panel" onsubmit="submitDownload(event, '/api/compress-video')">
+      <label>Select Video to Shrink for WhatsApp / Email</label>
+      <input type="file" name="file" accept="video/*" required />
+      <label>Compression Level</label>
+      <select name="crf">
+        <option value="28">Balanced (WhatsApp Ready)</option>
+        <option value="32">Maximum Shrink</option>
+        <option value="24">Light Shrink</option>
+      </select>
+      <button type="submit" class="submit">Compress Video</button>
+    </form>
+
+    <form id="pdf" class="panel" onsubmit="submitDownload(event, '/api/images-to-pdf')">
+      <label>Select Photos (JPG, PNG)</label>
+      <input type="file" name="files" accept="image/*" multiple required />
+      <button type="submit" class="submit">Create PDF</button>
+    </form>
+
+    <form id="cook" class="panel" onsubmit="uploadCookies(event)">
+      <div class="badge">Status: {{ "Cookies Active" if has_cookies else "No cookies uploaded" }}</div>
+      <label>Upload Netscape cookies.txt (Fixes YouTube / IG bot blocks)</label>
+      <input type="file" name="file" accept=".txt" required />
+      <button type="submit" class="submit">Save Cookies</button>
+    </form>
+
+    <div id="status"></div>
   </div>
 
   <script>
-    const videoOptions = [
-      { value: "2160", text: "4K (2160p - Best Available)" },
-      { value: "1440", text: "2K (1440p QHD)" },
-      { value: "1080", text: "1080p (Full HD)" },
-      { value: "720",  text: "720p (HD)" },
-      { value: "480",  text: "480p (Standard)" },
-      { value: "360",  text: "360p (Mobile Data Saver)" }
-    ];
-
-    const audioOptions = [
-      { value: "320", text: "320 kbps (High Quality MP3)" },
-      { value: "256", text: "256 kbps (Standard High MP3)" },
-      { value: "128", text: "128 kbps (Compact MP3)" }
-    ];
-
-    function setType(type) {
-      document.getElementById("mediaType").value = type;
-      document.getElementById("tabVideo").classList.toggle("active", type === "video");
-      document.getElementById("tabAudio").classList.toggle("active", type === "audio");
-      document.getElementById("qualityLabel").textContent =
-        type === "video" ? "Video Resolution" : "Audio Bitrate";
-
-      const select = document.getElementById("quality");
-      const list = type === "video" ? videoOptions : audioOptions;
-      select.innerHTML = list.map(o => `<option value="${o.value}">${o.text}</option>`).join("");
-      if (type === "video") select.value = "1080";
+    function showTab(id, btn) {
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+      btn.classList.add('active');
+      document.getElementById('status').textContent = '';
     }
 
-    // Initialize default options
-    setType("video");
+    function updateQualities() {
+      const mode = document.getElementById('dlMode').value;
+      const q = document.getElementById('dlQuality');
+      if (mode === 'audio') {
+        q.innerHTML = '<option value="256">256 kbps (Recommended)</option><option value="320">320 kbps (High Quality)</option><option value="128">128 kbps (Small)</option>';
+      } else {
+        q.innerHTML = '<option value="720">720p HD</option><option value="1080">1080p Full HD</option><option value="480">480p</option><option value="360">360p</option>';
+      }
+    }
 
-    document.getElementById("dlForm").addEventListener("submit", async (e) => {
+    async function submitDownload(e, endpoint) {
       e.preventDefault();
-      const btn = document.getElementById("submitBtn");
-      const status = document.getElementById("statusMsg");
-      const formData = new FormData(e.target);
-
-      btn.disabled = true;
-      btn.textContent = "Processing on Server...";
-      status.className = "status";
-      status.textContent = "Fetching & merging streams (2K/4K may take 15–40s)...";
+      const status = document.getElementById('status');
+      status.style.color = '#38bdf8';
+      status.textContent = 'Processing... please wait.';
 
       try {
-        const res = await fetch("/download", { method: "POST", body: formData });
+        const res = await fetch(endpoint, { method: 'POST', body: new FormData(e.target) });
         if (!res.ok) {
-          const err = await res.json();
-          throw new Error(err.detail || "Download failed.");
+          const text = await res.text();
+          let msg = 'Server error (' + res.status + ')';
+          try {
+            const parsed = JSON.parse(text);
+            if (parsed.detail) msg = parsed.detail;
+          } catch (_) {
+            if (res.status === 502 || res.status === 504) {
+              msg = 'Server woke up or timed out (HTTP ' + res.status + '). Try again or use a shorter clip.';
+            }
+          }
+          throw new Error(msg);
         }
 
-        // Extract filename from Content-Disposition header
-        const disposition = res.headers.get("Content-Disposition") || "";
-        let filename = "download.mp4";
-        const match = disposition.match(/filename\*?=(?:UTF-8'')?"?([^";\n]+)"?/i);
-        if (match && match[1]) filename = decodeURIComponent(match[1]);
-
         const blob = await res.blob();
-        const downloadUrl = window.URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = downloadUrl;
+        const disp = res.headers.get('Content-Disposition') || '';
+        const match = disp.match(/filename="?([^"]+)"?/);
+        const filename = match ? match[1] : 'download';
+
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
         a.download = filename;
         document.body.appendChild(a);
         a.click();
         a.remove();
-        window.URL.revokeObjectURL(downloadUrl);
 
-        status.className = "status success";
-        status.textContent = "Sent to your device! Check Safari Downloads.";
+        status.style.color = '#4ade80';
+        status.textContent = 'Downloaded!';
       } catch (err) {
-        status.className = "status error";
+        status.style.color = '#f87171';
         status.textContent = err.message;
-      } finally {
-        btn.disabled = false;
-        btn.textContent = "Download";
       }
-    });
-
-    function toggleAdmin() {
-      document.getElementById("adminPanel").classList.toggle("open");
     }
 
-    async function runUpdate() {
-      const pin = document.getElementById("adminPin").value;
-      const channel = document.getElementById("updateChannel").value;
-      const adminStatus = document.getElementById("adminStatus");
-      const updateBtn = document.getElementById("updateBtn");
-
-      if (!pin) {
-        adminStatus.className = "status error";
-        adminStatus.textContent = "Enter Admin PIN first.";
-        return;
-      }
-
-      updateBtn.disabled = true;
-      updateBtn.textContent = "Updating Engine...";
-      adminStatus.className = "status";
-      adminStatus.textContent = "Pulling latest yt-dlp release...";
-
-      const body = new FormData();
-      body.append("pin", pin);
-      body.append("channel", channel);
-
+    async function uploadCookies(e) {
+      e.preventDefault();
+      const status = document.getElementById('status');
+      status.style.color = '#38bdf8';
+      status.textContent = 'Uploading cookies...';
       try {
-        const res = await fetch("/admin/update-engine", { method: "POST", body });
+        const res = await fetch('/api/upload-cookies', { method: 'POST', body: new FormData(e.target) });
         const data = await res.json();
-        if (!res.ok || data.status === "error") {
-          throw new Error(data.message || "Update failed.");
-        }
-        document.getElementById("verDisplay").textContent = data.version;
-        adminStatus.className = "status success";
-        adminStatus.textContent = `Updated to ${data.version}!`;
+        if (!res.ok) throw new Error(data.detail || 'Upload failed');
+        status.style.color = '#4ade80';
+        status.textContent = data.message;
       } catch (err) {
-        adminStatus.className = "status error";
-        adminStatus.textContent = err.message;
-      } finally {
-        updateBtn.disabled = false;
-        updateBtn.textContent = "1-Click Update Engine";
+        status.style.color = '#f87171';
+        status.textContent = err.message;
       }
     }
   </script>
