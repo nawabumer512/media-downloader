@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>YDM Web — Media Downloader</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #22c55e;
+      --accent-hover: #16a34a;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body {
+      margin: 0; background: var(--bg); color: var(--text);
+      display: flex; justify-content: center; align-items: center;
+      min-height: 100vh; padding: 16px;
+    }
+    .container {
+      width: 100%; max-width: 440px; background: var(--card);
+      border: 1px solid var(--border); border-radius: 16px; padding: 24px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.4);
+    }
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+    .header h1 { font-size: 1.25rem; margin: 0; }
+    .admin-btn {
+      background: transparent; border: 1px solid var(--border); color: var(--muted);
+      padding: 6px 10px; border-radius: 8px; font-size: 0.8rem; cursor: pointer;
+    }
+    .admin-btn:hover { color: var(--text); border-color: var(--muted); }
+    label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 6px; }
+    input[type="url"], input[type="password"], select {
+      width: 100%; padding: 12px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--text); font-size: 1rem; margin-bottom: 16px;
+    }
+    .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 16px; }
+    .tab {
+      padding: 10px; text-align: center; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--muted); cursor: pointer; font-weight: 600;
+    }
+    .tab.active { background: var(--accent); color: #052e16; border-color: var(--accent); }
+    .btn-primary {
+      width: 100%; padding: 14px; border: none; border-radius: 10px;
+      background: var(--accent); color: #052e16; font-size: 1rem; font-weight: 700;
+      cursor: pointer; transition: 0.15s;
+    }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+    .status {
+      margin-top: 14px; font-size: 0.88rem; text-align: center;
+      color: var(--muted); min-height: 20px; word-break: break-word;
+    }
+    .status.error { color: var(--danger); }
+    .status.success { color: var(--accent); }
+    .footer { margin-top: 18px; text-align: center; font-size: 0.75rem; color: var(--muted); }
+
+    /* Admin Panel Box */
+    .admin-panel {
+      display: none; margin-top: 18px; padding-top: 18px;
+      border-top: 1px dashed var(--border);
+    }
+    .admin-panel.open { display: block; }
+    .btn-secondary {
+      width: 100%; padding: 10px; border-radius: 8px; border: 1px solid var(--border);
+      background: #334155; color: var(--text); font-weight: 600; cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>YDM Web</h1>
+      <button type="button" class="admin-btn" onclick="toggleAdmin()">Admin / Update</button>
+    </div>
+
+    <form id="dlForm">
+      <label for="url">Video / Audio URL (YouTube &amp; more)</label>
+      <input type="url" id="url" name="url" placeholder="https://youtu.be/..." required />
+
+      <label>Format</label>
+      <div class="tabs">
+        <div class="tab active" id="tabVideo" onclick="setType('video')">Video (MP4)</div>
+        <div class="tab" id="tabAudio" onclick="setType('audio')">Audio (MP3)</div>
+      </div>
+      <input type="hidden" id="mediaType" name="media_type" value="video" />
+
+      <label for="quality" id="qualityLabel">Video Resolution</label>
+      <select id="quality" name="quality"></select>
+
+      <button type="submit" class="btn-primary" id="submitBtn">Download</button>
+    </form>
+
+    <div class="status" id="statusMsg"></div>
+
+    <!-- 1-Click Engine Updater Panel -->
+    <div class="admin-panel" id="adminPanel">
+      <label>Engine Version: <strong id="verDisplay">{{ ytdlp_version }}</strong></label>
+      <input type="password" id="adminPin" placeholder="Enter Admin PIN" />
+      <select id="updateChannel">
+        <option value="stable">Stable Release (Recommended)</option>
+        <option value="nightly">Nightly Build (Latest YouTube Fixes)</option>
+      </select>
+      <button type="button" class="btn-secondary" id="updateBtn" onclick="runUpdate()">
+        1-Click Update Engine
+      </button>
+      <div class="status" id="adminStatus"></div>
+    </div>
+
+    <div class="footer">By Umer • Built for PC &amp; iPhone Safari</div>
+  </div>
+
+  <script>
+    const videoOptions = [
+      { value: "2160", text: "4K (2160p - Best Available)" },
+      { value: "1440", text: "2K (1440p QHD)" },
+      { value: "1080", text: "1080p (Full HD)" },
+      { value: "720",  text: "720p (HD)" },
+      { value: "480",  text: "480p (Standard)" },
+      { value: "360",  text: "360p (Mobile Data Saver)" }
+    ];
+
+    const audioOptions = [
+      { value: "320", text: "320 kbps (High Quality MP3)" },
+      { value: "256", text: "256 kbps (Standard High MP3)" },
+      { value: "128", text: "128 kbps (Compact MP3)" }
+    ];
+
+    function setType(type) {
+      document.getElementById("mediaType").value = type;
+      document.getElementById("tabVideo").classList.toggle("active", type === "video");
+      document.getElementById("tabAudio").classList.toggle("active", type === "audio");
+      document.getElementById("qualityLabel").textContent =
+        type === "video" ? "Video Resolution" : "Audio Bitrate";
+
+      const select = document.getElementById("quality");
+      const list = type === "video" ? videoOptions : audioOptions;
+      select.innerHTML = list.map(o => `<option value="${o.value}">${o.text}</option>`).join("");
+      if (type === "video") select.value = "1080";
+    }
+
+    // Initialize default options
+    setType("video");
+
+    document.getElementById("dlForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById("submitBtn");
+      const status = document.getElementById("statusMsg");
+      const formData = new FormData(e.target);
+
+      btn.disabled = true;
+      btn.textContent = "Processing on Server...";
+      status.className = "status";
+      status.textContent = "Fetching & merging streams (2K/4K may take 15–40s)...";
+
+      try {
+        const res = await fetch("/download", { method: "POST", body: formData });
+        if (!res.ok) {
+          const err = await res.json();
+          throw new Error(err.detail || "Download failed.");
+        }
+
+        // Extract filename from Content-Disposition header
+        const disposition = res.headers.get("Content-Disposition") || "";
+        let filename = "download.mp4";
+        const match = disposition.match(/filename\*?=(?:UTF-8'')?"?([^";\n]+)"?/i);
+        if (match && match[1]) filename = decodeURIComponent(match[1]);
+
+        const blob = await res.blob();
+        const downloadUrl = window.URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = downloadUrl;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        window.URL.revokeObjectURL(downloadUrl);
+
+        status.className = "status success";
+        status.textContent = "Sent to your device! Check Safari Downloads.";
+      } catch (err) {
+        status.className = "status error";
+        status.textContent = err.message;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Download";
+      }
+    });
+
+    function toggleAdmin() {
+      document.getElementById("adminPanel").classList.toggle("open");
+    }
+
+    async function runUpdate() {
+      const pin = document.getElementById("adminPin").value;
+      const channel = document.getElementById("updateChannel").value;
+      const adminStatus = document.getElementById("adminStatus");
+      const updateBtn = document.getElementById("updateBtn");
+
+      if (!pin) {
+        adminStatus.className = "status error";
+        adminStatus.textContent = "Enter Admin PIN first.";
+        return;
+      }
+
+      updateBtn.disabled = true;
+      updateBtn.textContent = "Updating Engine...";
+      adminStatus.className = "status";
+      adminStatus.textContent = "Pulling latest yt-dlp release...";
+
+      const body = new FormData();
+      body.append("pin", pin);
+      body.append("channel", channel);
+
+      try {
+        const res = await fetch("/admin/update-engine", { method: "POST", body });
+        const data = await res.json();
+        if (!res.ok || data.status === "error") {
+          throw new Error(data.message || "Update failed.");
+        }
+        document.getElementById("verDisplay").textContent = data.version;
+        adminStatus.className = "status success";
+        adminStatus.textContent = `Updated to ${data.version}!`;
+      } catch (err) {
+        adminStatus.className = "status error";
+        adminStatus.textContent = err.message;
+      } finally {
+        updateBtn.disabled = false;
+        updateBtn.textContent = "1-Click Update Engine";
+      }
+    }
+  </script>
+</body>
+</html>
