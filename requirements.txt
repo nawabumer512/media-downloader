@@ -1,5 +1,7 @@
-fastapi==0.115.6
-uvicorn==0.34.0
-jinja2==3.1.5
-python-multipart==0.0.20
+fastapi
+uvicorn[standard]
+jinja2
 yt-dlp[default]
+python-multipart
+pypdf
+Pillow
