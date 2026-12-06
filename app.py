@@ -66,11 +66,7 @@ async def download_media(
         "quiet": True,
         "no_warnings": True,
         "nocheckcertificate": True,
-        "extractor_args": {
-            "youtube": {
-                "player_client": ["android_vr", "tv", "web"],
-            }
-        },
+        "js_runtimes": {"node": {}},
     }
     if os.path.exists(COOKIE_FILE) and os.path.getsize(COOKIE_FILE) > 0:
         base_opts["cookiefile"] = COOKIE_FILE
@@ -121,8 +117,6 @@ async def download_media(
         ]
         cleanup_files(*leftovers)
         raise HTTPException(status_code=400, detail=str(exc))
-
-
 @app.post("/api/convert-audio")
 async def convert_video_to_audio(
     background_tasks: BackgroundTasks,
