@@ -66,6 +66,11 @@ async def download_media(
         "quiet": True,
         "no_warnings": True,
         "nocheckcertificate": True,
+        "extractor_args": {
+            "youtube": {
+                "player_client": ["android_vr", "tv", "web"],
+            }
+        },
     }
     if os.path.exists(COOKIE_FILE) and os.path.getsize(COOKIE_FILE) > 0:
         base_opts["cookiefile"] = COOKIE_FILE
