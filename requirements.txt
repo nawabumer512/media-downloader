@@ -1,3 +1,4 @@
+--pre
 fastapi
 uvicorn[standard]
 jinja2
