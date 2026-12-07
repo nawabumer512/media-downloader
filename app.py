@@ -1,3 +1,7 @@
+import base64
+import secrets
+from fastapi import Request
+from fastapi.responses import Response
 import os
 import sys
 import re
@@ -12,6 +16,29 @@ from PIL import Image, ImageOps
 import yt_dlp
 
 app = FastAPI()
+@app.middleware("http")
+async def require_basic_auth(request: Request, call_next):
+    expected_user = os.getenv("APP_USER", "admin")
+    expected_pass = os.getenv("APP_PASSWORD", "")
+    if not expected_pass:
+        return await call_next(request)
+
+    auth_header = request.headers.get("Authorization", "")
+    if auth_header.startswith("Basic "):
+        try:
+            decoded = base64.b64decode(auth_header[6:]).decode("utf-8")
+            username, _, password = decoded.partition(":")
+            if secrets.compare_digest(username, expected_user) and secrets.compare_digest(password, expected_pass):
+                return await call_next(request)
+        except Exception:
+            pass
+
+    return Response(
+        content="Unauthorized",
+        status_code=401,
+        headers={"WWW-Authenticate": 'Basic realm="Personal Media Utility"'},
+    )
+
 templates = Jinja2Templates(directory="templates")
 
 TMP_DIR = "/tmp/media_work"
