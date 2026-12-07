@@ -3,62 +3,62 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#09090f" id="meta-theme-color" />
+  <meta name="theme-color" content="#08080e" id="meta-theme-color" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="PrismStudio" />
   <title>PrismStudio — Media &amp; Creator Suite</title>
 
-  <!-- Custom SVG Favicon (Replaces default browser globe icon) -->
+  <!-- Custom SVG Favicon -->
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%23ff0033'/%3E%3Cstop offset='50%25' stop-color='%23e1306c'/%3E%3Cstop offset='100%25' stop-color='%23f77737'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpolygon points='25,19 25,45 47,32' fill='%23ffffff'/%3E%3C/svg%3E" />
   <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%23ff0033'/%3E%3Cstop offset='50%25' stop-color='%23e1306c'/%3E%3Cstop offset='100%25' stop-color='%23f77737'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpolygon points='25,19 25,45 47,32' fill='%23ffffff'/%3E%3C/svg%3E" />
 
   <style>
     :root {
       --brand-grad: linear-gradient(135deg, #ff0033 0%, #e1306c 52%, #f77737 100%);
-      --brand-glow: rgba(225, 48, 108, 0.32);
-      --radius-xl: 28px;
-      --radius-lg: 18px;
-      --radius-md: 14px;
-      --transition: 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      --brand-glow: rgba(225, 48, 108, 0.28);
+      --radius-xl: 26px;
+      --radius-lg: 16px;
+      --radius-md: 13px;
+      --ease: 0.2s ease-out;
     }
 
     [data-theme="dark"] {
-      --bg-base: #08080e;
-      --orb-1: rgba(255, 0, 51, 0.22);
-      --orb-2: rgba(131, 58, 180, 0.24);
-      --orb-3: rgba(247, 119, 55, 0.16);
-      --glass-bg: rgba(22, 22, 34, 0.62);
-      --glass-elevated: rgba(34, 34, 52, 0.68);
-      --glass-border: rgba(255, 255, 255, 0.14);
-      --glass-highlight: inset 0 1px 0 0 rgba(255, 255, 255, 0.22);
-      --input-bg: rgba(10, 10, 18, 0.58);
+      --bg-base: #090910;
+      --mesh-grad:
+        radial-gradient(circle at 12% 10%, rgba(255, 0, 51, 0.22) 0%, transparent 48%),
+        radial-gradient(circle at 88% 88%, rgba(131, 58, 180, 0.24) 0%, transparent 52%),
+        radial-gradient(circle at 75% 22%, rgba(247, 119, 55, 0.14) 0%, transparent 44%);
+      --glass-bg: rgba(21, 21, 33, 0.82);
+      --glass-elevated: rgba(34, 34, 52, 0.88);
+      --glass-border: rgba(255, 255, 255, 0.13);
+      --glass-highlight: inset 0 1px 0 0 rgba(255, 255, 255, 0.18);
+      --input-bg: rgba(11, 11, 19, 0.72);
       --input-border: rgba(255, 255, 255, 0.12);
       --text-primary: #f7f7fb;
       --text-secondary: #a4a6bc;
-      --text-muted: #72758e;
-      --shadow-card: 0 28px 70px -15px rgba(0, 0, 0, 0.72);
+      --text-muted: #767992;
+      --shadow-card: 0 22px 54px -12px rgba(0, 0, 0, 0.7);
       --pill-active-bg: rgba(255, 255, 255, 0.13);
-      --select-arrow: "%23a4a6bc";
     }
 
     [data-theme="light"] {
-      --bg-base: #f2f3f8;
-      --orb-1: rgba(255, 0, 51, 0.14);
-      --orb-2: rgba(193, 53, 132, 0.15);
-      --orb-3: rgba(252, 175, 69, 0.18);
-      --glass-bg: rgba(255, 255, 255, 0.72);
-      --glass-elevated: rgba(255, 255, 255, 0.85);
-      --glass-border: rgba(255, 255, 255, 0.85);
-      --glass-highlight: inset 0 1px 0 0 rgba(255, 255, 255, 0.95);
-      --input-bg: rgba(244, 245, 250, 0.82);
+      --bg-base: #f1f2f8;
+      --mesh-grad:
+        radial-gradient(circle at 12% 10%, rgba(255, 0, 51, 0.13) 0%, transparent 48%),
+        radial-gradient(circle at 88% 88%, rgba(193, 53, 132, 0.15) 0%, transparent 52%),
+        radial-gradient(circle at 75% 22%, rgba(252, 175, 69, 0.18) 0%, transparent 44%);
+      --glass-bg: rgba(255, 255, 255, 0.86);
+      --glass-elevated: rgba(255, 255, 255, 0.96);
+      --glass-border: rgba(255, 255, 255, 0.92);
+      --glass-highlight: inset 0 1px 0 0 rgba(255, 255, 255, 1);
+      --input-bg: rgba(242, 244, 250, 0.92);
       --input-border: rgba(15, 18, 35, 0.11);
       --text-primary: #111322;
       --text-secondary: #4e526b;
-      --text-muted: #7c8099;
-      --shadow-card: 0 24px 60px -15px rgba(24, 28, 58, 0.14);
+      --text-muted: #787c96;
+      --shadow-card: 0 18px 46px -12px rgba(24, 28, 58, 0.13);
       --pill-active-bg: #ffffff;
-      --select-arrow: "%234e526b";
     }
 
     *, *::before, *::after {
@@ -74,77 +74,42 @@
       overflow-x: hidden;
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       background-color: var(--bg-base);
+      background-image: var(--mesh-grad);
+      background-attachment: fixed;
       color: var(--text-primary);
-      transition: background-color var(--transition), color var(--transition);
     }
 
-    /* Ambient iOS Liquid Glass Mesh Background */
-    .ambient-bg {
-      position: fixed;
-      inset: 0;
-      z-index: 0;
-      overflow: hidden;
-      pointer-events: none;
-    }
-    .orb {
-      position: absolute;
-      border-radius: 50%;
-      filter: blur(85px);
-      opacity: 0.95;
-      animation: floatOrb 18s ease-in-out infinite alternate;
-    }
-    .orb-1 {
-      width: min(520px, 85vw);
-      height: min(520px, 85vw);
-      top: -12%;
-      left: -8%;
-      background: var(--orb-1);
-    }
-    .orb-2 {
-      width: min(560px, 90vw);
-      height: min(560px, 90vw);
-      bottom: -16%;
-      right: -10%;
-      background: var(--orb-2);
-      animation-delay: -6s;
-    }
-    .orb-3 {
-      width: min(400px, 75vw);
-      height: min(400px, 75vw);
-      top: 42%;
-      left: 52%;
-      background: var(--orb-3);
-      animation-delay: -12s;
-    }
-    @keyframes floatOrb {
-      0% { transform: translate(0, 0) scale(1); }
-      100% { transform: translate(28px, -24px) scale(1.07); }
+    /* Smooth, GPU-safe theme transition only on color/background properties */
+    body, .glass-card, .nav-wrap, .tab-btn, input, select, .drop-zone, .cookie-pill, .theme-btn, .paste-btn, .btn-secondary {
+      transition: background-color var(--ease), border-color var(--ease), color var(--ease);
     }
 
-    /* Main Responsive Layout */
+    /* Temporarily disable backdrop-filter during theme swap so low-end mobile GPUs never lag */
+    html.theme-switching .glass-card {
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+    }
+
     .page-shell {
-      position: relative;
-      z-index: 1;
       min-height: 100dvh;
       width: 100%;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding: max(16px, env(safe-area-inset-top)) clamp(12px, 3vw, 24px) max(24px, env(safe-area-inset-bottom));
+      padding: max(14px, env(safe-area-inset-top)) 14px max(20px, env(safe-area-inset-bottom));
     }
 
     .glass-card {
       width: 100%;
-      max-width: 620px;
+      max-width: 580px;
       background: var(--glass-bg);
-      backdrop-filter: blur(32px) saturate(185%);
-      -webkit-backdrop-filter: blur(32px) saturate(185%);
+      backdrop-filter: blur(22px) saturate(160%);
+      -webkit-backdrop-filter: blur(22px) saturate(160%);
       border: 1px solid var(--glass-border);
       box-shadow: var(--shadow-card), var(--glass-highlight);
       border-radius: var(--radius-xl);
-      padding: clamp(18px, 4vw, 30px);
-      transition: background var(--transition), border-color var(--transition), box-shadow var(--transition);
+      padding: 24px;
     }
 
     /* Header Bar */
@@ -152,31 +117,31 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 22px;
+      gap: 10px;
+      margin-bottom: 18px;
     }
 
     .brand {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 11px;
       min-width: 0;
     }
 
     .brand-logo {
-      width: 42px;
-      height: 42px;
+      width: 40px;
+      height: 40px;
       flex-shrink: 0;
-      border-radius: 13px;
+      border-radius: 12px;
       background: var(--brand-grad);
       display: grid;
       place-items: center;
-      box-shadow: 0 8px 20px -4px var(--brand-glow), inset 0 1px 1px rgba(255, 255, 255, 0.45);
+      box-shadow: 0 8px 18px -4px var(--brand-glow), inset 0 1px 1px rgba(255, 255, 255, 0.45);
     }
 
     .brand-logo svg {
-      width: 22px;
-      height: 22px;
+      width: 20px;
+      height: 20px;
       fill: #ffffff;
     }
 
@@ -185,7 +150,7 @@
     }
 
     .brand-title {
-      font-size: clamp(1.12rem, 2.6vw, 1.32rem);
+      font-size: 1.2rem;
       font-weight: 700;
       letter-spacing: -0.02em;
       line-height: 1.2;
@@ -195,7 +160,7 @@
     }
 
     .brand-sub {
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       color: var(--text-secondary);
       white-space: nowrap;
       overflow: hidden;
@@ -213,7 +178,8 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      padding: 6px 10px;
+      height: 36px;
+      padding: 0 11px;
       border-radius: 999px;
       font-size: 0.74rem;
       font-weight: 600;
@@ -228,6 +194,7 @@
       height: 7px;
       border-radius: 50%;
       background: #f59e0b;
+      flex-shrink: 0;
     }
     .status-dot.active {
       background: #10b981;
@@ -235,22 +202,18 @@
     }
 
     .theme-btn {
-      width: 38px;
-      height: 38px;
-      border-radius: 12px;
+      width: 36px;
+      height: 36px;
+      border-radius: 11px;
       border: 1px solid var(--input-border);
       background: var(--input-bg);
       color: var(--text-primary);
       display: grid;
       place-items: center;
       cursor: pointer;
-      transition: transform 0.15s ease, background var(--transition);
-    }
-    .theme-btn:hover {
-      transform: scale(1.04);
     }
     .theme-btn:active {
-      transform: scale(0.95);
+      transform: scale(0.94);
     }
 
     /* Segmented Liquid Glass Navigation */
@@ -258,11 +221,11 @@
       background: var(--input-bg);
       border: 1px solid var(--input-border);
       border-radius: var(--radius-lg);
-      padding: 5px;
-      margin-bottom: 22px;
+      padding: 4px;
+      margin-bottom: 20px;
       display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      gap: 4px;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 3px;
     }
 
     .tab-btn {
@@ -271,28 +234,36 @@
       background: transparent;
       color: var(--text-secondary);
       font-family: inherit;
-      font-size: 0.82rem;
+      font-size: 0.8rem;
       font-weight: 600;
-      padding: 9px 6px;
-      border-radius: 13px;
+      padding: 8px 4px;
+      border-radius: 12px;
       cursor: pointer;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       gap: 4px;
-      transition: all var(--transition);
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .tab-btn span {
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
       white-space: nowrap;
     }
 
     .tab-btn svg {
-      width: 17px;
-      height: 17px;
+      width: 16px;
+      height: 16px;
       stroke: currentColor;
       fill: none;
       stroke-width: 2;
       stroke-linecap: round;
       stroke-linejoin: round;
+      flex-shrink: 0;
     }
 
     .tab-btn:hover {
@@ -303,7 +274,7 @@
       background: var(--pill-active-bg);
       color: var(--text-primary);
       border-color: var(--glass-border);
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.14), var(--glass-highlight);
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.14), var(--glass-highlight);
     }
 
     .tab-btn.active svg {
@@ -313,28 +284,23 @@
     /* Panels & Form Controls */
     .panel {
       display: none;
-      animation: panelFade 0.25s ease;
     }
     .panel.active {
       display: block;
     }
-    @keyframes panelFade {
-      from { opacity: 0; transform: translateY(4px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
 
     .field {
-      margin-bottom: 16px;
+      margin-bottom: 15px;
     }
 
     .field-label {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      font-size: 0.82rem;
+      font-size: 0.81rem;
       font-weight: 600;
       color: var(--text-secondary);
-      margin-bottom: 7px;
+      margin-bottom: 6px;
     }
 
     .input-box {
@@ -347,50 +313,46 @@
     input[type="text"],
     select {
       width: 100%;
-      height: 46px;
-      padding: 0 14px;
+      height: 45px;
+      padding: 0 13px;
       border-radius: var(--radius-md);
       border: 1px solid var(--input-border);
       background: var(--input-bg);
       color: var(--text-primary);
       font-family: inherit;
-      font-size: 0.94rem;
+      font-size: 0.92rem;
       outline: none;
-      transition: border-color var(--transition), box-shadow var(--transition);
     }
 
     input[type="url"] {
-      padding-right: 72px;
+      padding-right: 68px;
     }
 
     input:focus, select:focus {
       border-color: #e1306c;
-      box-shadow: 0 0 0 3px rgba(225, 48, 108, 0.18);
+      box-shadow: 0 0 0 3px rgba(225, 48, 108, 0.16);
     }
 
     select {
       appearance: none;
-      padding-right: 36px;
+      padding-right: 34px;
       background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%239ca3af' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
       background-repeat: no-repeat;
-      background-position: right 12px center;
+      background-position: right 11px center;
     }
 
     .paste-btn {
       position: absolute;
-      right: 7px;
+      right: 6px;
       height: 32px;
-      padding: 0 11px;
-      border-radius: 10px;
+      padding: 0 10px;
+      border-radius: 9px;
       border: 1px solid var(--input-border);
       background: var(--glass-elevated);
       color: var(--text-primary);
-      font-size: 0.76rem;
+      font-size: 0.75rem;
       font-weight: 600;
       cursor: pointer;
-    }
-    .paste-btn:hover {
-      border-color: #e1306c;
     }
 
     .grid-2 {
@@ -399,7 +361,6 @@
       gap: 12px;
     }
 
-    /* File Drop Zone */
     .drop-zone {
       position: relative;
       display: flex;
@@ -407,13 +368,12 @@
       align-items: center;
       justify-content: center;
       text-align: center;
-      gap: 6px;
-      padding: 22px 14px;
+      gap: 5px;
+      padding: 20px 12px;
       border-radius: var(--radius-lg);
       border: 1.5px dashed var(--input-border);
       background: var(--input-bg);
       cursor: pointer;
-      transition: border-color var(--transition), background var(--transition);
     }
     .drop-zone:hover {
       border-color: #e1306c;
@@ -427,43 +387,36 @@
       height: 100%;
     }
     .drop-title {
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       font-weight: 600;
       color: var(--text-primary);
       word-break: break-word;
     }
     .drop-hint {
-      font-size: 0.76rem;
+      font-size: 0.75rem;
       color: var(--text-muted);
     }
 
-    /* Primary & Secondary Liquid Buttons */
     .btn-primary {
       width: 100%;
-      height: 48px;
+      height: 47px;
       margin-top: 4px;
       border: none;
       border-radius: var(--radius-md);
       background: var(--brand-grad);
       color: #ffffff;
       font-family: inherit;
-      font-size: 0.96rem;
+      font-size: 0.95rem;
       font-weight: 700;
-      letter-spacing: 0.01em;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 9px;
-      box-shadow: 0 12px 26px -6px var(--brand-glow), inset 0 1px 0 rgba(255, 255, 255, 0.35);
-      transition: transform 0.16s ease, box-shadow 0.2s ease, opacity 0.2s ease;
-    }
-    .btn-primary:hover:not(:disabled) {
-      transform: translateY(-1px);
-      box-shadow: 0 16px 32px -6px var(--brand-glow), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+      gap: 8px;
+      box-shadow: 0 10px 24px -6px var(--brand-glow), inset 0 1px 0 rgba(255, 255, 255, 0.35);
     }
     .btn-primary:active:not(:disabled) {
-      transform: translateY(0) scale(0.99);
+      transform: scale(0.99);
     }
     .btn-primary:disabled {
       opacity: 0.65;
@@ -478,58 +431,48 @@
       background: var(--glass-elevated);
       color: var(--text-primary);
       font-family: inherit;
-      font-size: 0.88rem;
+      font-size: 0.86rem;
       font-weight: 600;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 8px;
-      transition: border-color var(--transition), transform 0.15s ease;
-    }
-    .btn-secondary:hover:not(:disabled) {
-      border-color: #e1306c;
     }
 
     .divider {
       height: 1px;
       background: var(--input-border);
-      margin: 18px 0;
+      margin: 16px 0;
     }
 
-    /* Status Toast Banner */
     .toast {
-      margin-top: 14px;
-      padding: 12px 14px;
+      margin-top: 13px;
+      padding: 11px 13px;
       border-radius: var(--radius-md);
-      font-size: 0.84rem;
+      font-size: 0.83rem;
       line-height: 1.45;
       display: none;
       word-break: break-word;
     }
-    .toast.show {
-      display: block;
-    }
+    .toast.show { display: block; }
     .toast.info {
       background: rgba(59, 130, 246, 0.14);
       border: 1px solid rgba(59, 130, 246, 0.32);
-      color: var(--text-primary);
     }
     .toast.success {
       background: rgba(16, 185, 129, 0.15);
       border: 1px solid rgba(16, 185, 129, 0.35);
-      color: var(--text-primary);
     }
     .toast.error {
       background: rgba(239, 68, 68, 0.15);
       border: 1px solid rgba(239, 68, 68, 0.35);
-      color: var(--text-primary);
     }
 
     .spinner {
-      width: 17px;
-      height: 17px;
-      border: 2.2px solid rgba(255, 255, 255, 0.35);
+      width: 16px;
+      height: 16px;
+      border: 2px solid rgba(255, 255, 255, 0.35);
       border-top-color: #ffffff;
       border-radius: 50%;
       animation: spin 0.75s linear infinite;
@@ -539,28 +482,41 @@
     }
 
     .footer-note {
-      margin-top: 16px;
+      margin-top: 15px;
       text-align: center;
-      font-size: 0.75rem;
+      font-size: 0.73rem;
       color: var(--text-muted);
     }
 
-    /* Mobile Screen Adaptation */
+    /* Mobile Screen Adaptation (including 360px Infinix Hot 8) */
     @media (max-width: 520px) {
       .glass-card {
-        border-radius: 24px;
-        padding: 16px;
+        backdrop-filter: blur(12px) saturate(140%);
+        -webkit-backdrop-filter: blur(12px) saturate(140%);
+        border-radius: 22px;
+        padding: 15px;
       }
       .brand-sub {
         display: none;
       }
+      .brand-title {
+        font-size: 1.12rem;
+      }
       .grid-2 {
         grid-template-columns: 1fr;
-        gap: 10px;
+        gap: 8px;
       }
       .tab-btn {
-        font-size: 0.73rem;
-        padding: 8px 3px;
+        font-size: 0.69rem;
+        padding: 7px 2px;
+        gap: 3px;
+      }
+      .tab-btn svg {
+        width: 15px;
+        height: 15px;
+      }
+      .cookie-pill {
+        padding: 0 9px;
       }
       .cookie-pill span.pill-label {
         display: none;
@@ -569,12 +525,6 @@
   </style>
 </head>
 <body>
-  <div class="ambient-bg" aria-hidden="true">
-    <div class="orb orb-1"></div>
-    <div class="orb orb-2"></div>
-    <div class="orb orb-3"></div>
-  </div>
-
   <main class="page-shell">
     <section class="glass-card" aria-label="PrismStudio Media Suite">
       <!-- Top Header -->
@@ -592,7 +542,7 @@
         <div class="header-actions">
           <button type="button" class="cookie-pill" onclick="switchTab('cookies')" title="Session Cookie Status">
             <span class="status-dot {{ 'active' if has_cookies else '' }}" id="cookie-dot"></span>
-            <span class="pill-label" id="cookie-label">{{ 'Session Ready' if has_cookies else 'No Cookies' }}</span>
+            <span class="pill-label" id="cookie-label">{{ 'Ready' if has_cookies else 'No Cookies' }}</span>
           </button>
 
           <button type="button" class="theme-btn" id="theme-toggle" aria-label="Toggle dark or light theme" title="Switch Theme">
@@ -638,7 +588,7 @@
         </button>
       </nav>
 
-      <!-- TAB 1: YouTube / Instagram / Social Downloader -->
+      <!-- TAB 1: Downloader -->
       <div id="panel-download" class="panel active">
         <form id="form-download">
           <div class="field">
@@ -784,7 +734,6 @@
   </main>
 
   <script>
-    // Theme Management (Dark / Light)
     const rootEl = document.documentElement;
     const themeToggle = document.getElementById("theme-toggle");
     const iconSun = document.getElementById("icon-sun");
@@ -792,17 +741,21 @@
     const metaTheme = document.getElementById("meta-theme-color");
 
     function applyTheme(theme) {
+      rootEl.classList.add("theme-switching");
       rootEl.setAttribute("data-theme", theme);
       localStorage.setItem("prism_theme", theme);
       if (theme === "light") {
         iconSun.style.display = "block";
         iconMoon.style.display = "none";
-        metaTheme.setAttribute("content", "#f2f3f8");
+        metaTheme.setAttribute("content", "#f1f2f8");
       } else {
         iconSun.style.display = "none";
         iconMoon.style.display = "block";
-        metaTheme.setAttribute("content", "#08080e");
+        metaTheme.setAttribute("content", "#090910");
       }
+      requestAnimationFrame(() => {
+        setTimeout(() => rootEl.classList.remove("theme-switching"), 180);
+      });
     }
 
     const savedTheme = localStorage.getItem("prism_theme") ||
@@ -814,7 +767,6 @@
       applyTheme(next);
     });
 
-    // Tab Navigation
     function switchTab(tabId) {
       document.querySelectorAll(".tab-btn").forEach((btn) => {
         btn.classList.toggle("active", btn.dataset.tab === tabId);
@@ -824,7 +776,6 @@
       });
     }
 
-    // Dynamic Quality Dropdown
     function syncQualityOptions() {
       const mode = document.getElementById("dl-mode").value;
       const quality = document.getElementById("dl-quality");
@@ -845,7 +796,6 @@
       }
     }
 
-    // Clipboard Paste Helper
     async function pasteUrl() {
       try {
         const text = await navigator.clipboard.readText();
@@ -939,7 +889,6 @@
     handleFileDownloadForm("form-compress", "/api/compress-video", "btn-compress", "toast-compress", "Compress Video", "Compressing Video...", "compressed_video.mp4");
     handleFileDownloadForm("form-img2pdf", "/api/images-to-pdf", "btn-img2pdf", "toast-img2pdf", "Create Combined PDF", "Building PDF...", "combined_document.pdf");
 
-    // Cookies Upload
     document.getElementById("form-cookies").addEventListener("submit", async (e) => {
       e.preventDefault();
       setLoading("btn-cookies", true, "Save Session Cookies", "Uploading...");
@@ -949,7 +898,7 @@
         const data = await res.json();
         if (!res.ok) throw new Error(data.detail || "Upload failed.");
         document.getElementById("cookie-dot").classList.add("active");
-        document.getElementById("cookie-label").textContent = "Session Ready";
+        document.getElementById("cookie-label").textContent = "Ready";
         showToast("toast-cookies", "success", data.message || "Cookies saved.");
       } catch (err) {
         showToast("toast-cookies", "error", err.message);
@@ -958,7 +907,6 @@
       }
     });
 
-    // Runtime yt-dlp Updater
     async function updateYtdlp() {
       setLoading("btn-update-ytdlp", true, "Update yt-dlp & PO Token Engine", "Updating Engine...");
       showToast("toast-cookies", "info", "Installing latest yt-dlp & PO token provider...");
