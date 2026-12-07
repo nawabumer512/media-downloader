@@ -1,7 +1,5 @@
 import base64
 import secrets
-from fastapi import Request
-from fastapi.responses import Response
 import os
 import sys
 import re
@@ -10,12 +8,14 @@ import shutil
 import subprocess
 from typing import List
 from fastapi import FastAPI, Request, UploadFile, File, Form, BackgroundTasks, HTTPException
-from fastapi.responses import HTMLResponse, FileResponse
+from fastapi.responses import HTMLResponse, FileResponse, Response
 from fastapi.templating import Jinja2Templates
 from PIL import Image, ImageOps
 import yt_dlp
 
 app = FastAPI()
+
+
 @app.middleware("http")
 async def require_basic_auth(request: Request, call_next):
     expected_user = os.getenv("APP_USER", "admin")
@@ -38,6 +38,7 @@ async def require_basic_auth(request: Request, call_next):
         status_code=401,
         headers={"WWW-Authenticate": 'Basic realm="Personal Media Utility"'},
     )
+
 
 templates = Jinja2Templates(directory="templates")
 
@@ -113,6 +114,7 @@ def update_ytdlp():
     except Exception as exc:
         raise HTTPException(status_code=500, detail=str(exc))
 
+
 @app.post("/api/download")
 def download_media(
     background_tasks: BackgroundTasks,
@@ -128,6 +130,7 @@ def download_media(
         "quiet": True,
         "no_warnings": True,
         "nocheckcertificate": True,
+        "writethumbnail": True,
         "js_runtimes": {"node": {}},
         "extractor_args": {
             "youtubepot-bgutilhttp": {
@@ -139,7 +142,7 @@ def download_media(
         base_opts["cookiefile"] = COOKIE_FILE
 
     if mode == "audio":
-        bitrate = quality if quality in {"128", "256", "320"} else "256"
+        bitrate = quality if quality in {"128", "192", "256", "320"} else "192"
         ydl_opts = {
             **base_opts,
             "format": "bestaudio/best",
@@ -148,15 +151,33 @@ def download_media(
                     "key": "FFmpegExtractAudio",
                     "preferredcodec": "mp3",
                     "preferredquality": bitrate,
-                }
+                },
+                {
+                    "key": "FFmpegMetadata",
+                    "add_metadata": True,
+                },
+                {
+                    "key": "EmbedThumbnail",
+                    "already_have_thumbnail": False,
+                },
             ],
         }
     else:
         height = quality if quality in {"360", "480", "720", "1080"} else "720"
         ydl_opts = {
             **base_opts,
-            "format": f"bestvideo[height<={height}][ext=mp4]+bestaudio[ext=m4a]/best[height<={height}][ext=mp4]/best",
+            "format": f"bestvideo[height<={height}][ext=mp4]+bestaudio[ext=m4a]/best[height<={height}][ext=mp4]/best[height<={height}]",
             "merge_output_format": "mp4",
+            "postprocessors": [
+                {
+                    "key": "FFmpegMetadata",
+                    "add_metadata": True,
+                },
+                {
+                    "key": "EmbedThumbnail",
+                    "already_have_thumbnail": False,
+                },
+            ],
         }
 
     try:
@@ -240,7 +261,6 @@ def compress_video(
     with open(in_path, "wb") as f:
         shutil.copyfileobj(file.file, f)
 
-    # Scale down to max 720p width and use ultrafast preset so low-CPU cloud containers finish before Cloudflare's 100s 524 timeout
     cmd = [
         "ffmpeg", "-y", "-i", in_path,
         "-vf", "scale='min(1280,iw)':-2",
@@ -280,7 +300,6 @@ def images_to_pdf(
 
             with Image.open(in_path) as raw_img:
                 img = ImageOps.exif_transpose(raw_img).convert("RGB")
-                # Cap max dimension at 2000px to keep PDF generation fast and memory usage low
                 img.thumbnail((2000, 2000), Image.Resampling.LANCZOS)
                 pil_images.append(img)
 
