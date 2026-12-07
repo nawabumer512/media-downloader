@@ -1,12 +1,13 @@
 import os
 import re
 import uuid
+import shutil
 import subprocess
 from typing import List
 from fastapi import FastAPI, Request, UploadFile, File, Form, BackgroundTasks, HTTPException
 from fastapi.responses import HTMLResponse, FileResponse
 from fastapi.templating import Jinja2Templates
-from PIL import Image
+from PIL import Image, ImageOps
 import yt_dlp
 
 app = FastAPI()
@@ -32,7 +33,7 @@ def safe_name(name: str) -> str:
 
 
 @app.get("/", response_class=HTMLResponse)
-async def home(request: Request):
+def home(request: Request):
     has_cookies = os.path.exists(COOKIE_FILE) and os.path.getsize(COOKIE_FILE) > 0
     return templates.TemplateResponse(
         request=request,
@@ -42,8 +43,8 @@ async def home(request: Request):
 
 
 @app.post("/api/upload-cookies")
-async def upload_cookies(file: UploadFile = File(...)):
-    content = await file.read()
+def upload_cookies(file: UploadFile = File(...)):
+    content = file.file.read()
     if not content.strip():
         raise HTTPException(status_code=400, detail="Uploaded cookies file is empty.")
     with open(COOKIE_FILE, "wb") as f:
@@ -52,7 +53,7 @@ async def upload_cookies(file: UploadFile = File(...)):
 
 
 @app.post("/api/download")
-async def download_media(
+def download_media(
     background_tasks: BackgroundTasks,
     url: str = Form(...),
     mode: str = Form("audio"),
@@ -67,6 +68,11 @@ async def download_media(
         "no_warnings": True,
         "nocheckcertificate": True,
         "js_runtimes": {"node": {}},
+        "extractor_args": {
+            "youtubepot-bgutilhttp": {
+                "base_url": ["http://127.0.0.1:4416"],
+            },
+        },
     }
     if os.path.exists(COOKIE_FILE) and os.path.getsize(COOKIE_FILE) > 0:
         base_opts["cookiefile"] = COOKIE_FILE
@@ -117,8 +123,10 @@ async def download_media(
         ]
         cleanup_files(*leftovers)
         raise HTTPException(status_code=400, detail=str(exc))
+
+
 @app.post("/api/convert-audio")
-async def convert_video_to_audio(
+def convert_video_to_audio(
     background_tasks: BackgroundTasks,
     file: UploadFile = File(...),
     bitrate: str = Form("320k"),
@@ -133,8 +141,7 @@ async def convert_video_to_audio(
     out_path = os.path.join(TMP_DIR, f"{job_id}_{base_name}_{bitrate}.mp3")
 
     with open(in_path, "wb") as f:
-        while chunk := await file.read(1024 * 1024):
-            f.write(chunk)
+        shutil.copyfileobj(file.file, f)
 
     cmd = [
         "ffmpeg", "-y", "-i", in_path,
@@ -155,7 +162,7 @@ async def convert_video_to_audio(
 
 
 @app.post("/api/compress-video")
-async def compress_video(
+def compress_video(
     background_tasks: BackgroundTasks,
     file: UploadFile = File(...),
     crf: str = Form("28"),
@@ -170,14 +177,15 @@ async def compress_video(
     out_path = os.path.join(TMP_DIR, f"{job_id}_{base_name}_compressed.mp4")
 
     with open(in_path, "wb") as f:
-        while chunk := await file.read(1024 * 1024):
-            f.write(chunk)
+        shutil.copyfileobj(file.file, f)
 
+    # Scale down to max 720p width and use ultrafast preset so low-CPU cloud containers finish before Cloudflare's 100s 524 timeout
     cmd = [
         "ffmpeg", "-y", "-i", in_path,
         "-vf", "scale='min(1280,iw)':-2",
-        "-vcodec", "libx264", "-crf", crf, "-preset", "veryfast",
-        "-acodec", "aac", "-b:a", "128k",
+        "-vcodec", "libx264", "-crf", crf, "-preset", "ultrafast",
+        "-acodec", "aac", "-b:a", "96k",
+        "-movflags", "+faststart",
         out_path,
     ]
     res = subprocess.run(cmd, capture_output=True, text=True)
@@ -194,7 +202,7 @@ async def compress_video(
 
 
 @app.post("/api/images-to-pdf")
-async def images_to_pdf(
+def images_to_pdf(
     background_tasks: BackgroundTasks,
     files: List[UploadFile] = File(...),
 ):
@@ -206,18 +214,27 @@ async def images_to_pdf(
         for idx, upload in enumerate(files):
             in_path = os.path.join(TMP_DIR, f"{job_id}_img_{idx}")
             with open(in_path, "wb") as f:
-                while chunk := await upload.read(1024 * 1024):
-                    f.write(chunk)
+                shutil.copyfileobj(upload.file, f)
             temp_paths.append(in_path)
-            img = Image.open(in_path).convert("RGB")
-            pil_images.append(img)
+
+            with Image.open(in_path) as raw_img:
+                img = ImageOps.exif_transpose(raw_img).convert("RGB")
+                # Cap max dimension at 2000px to keep PDF generation fast and memory usage low
+                img.thumbnail((2000, 2000), Image.Resampling.LANCZOS)
+                pil_images.append(img)
 
         if not pil_images:
             raise HTTPException(status_code=400, detail="No valid images uploaded.")
 
         out_pdf = os.path.join(TMP_DIR, f"{job_id}_document.pdf")
         temp_paths.append(out_pdf)
-        pil_images[0].save(out_pdf, save_all=True, append_images=pil_images[1:])
+        pil_images[0].save(
+            out_pdf,
+            "PDF",
+            resolution=150.0,
+            save_all=True,
+            append_images=pil_images[1:],
+        )
 
         background_tasks.add_task(cleanup_files, *temp_paths)
         return FileResponse(
