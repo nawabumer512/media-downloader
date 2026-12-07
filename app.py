@@ -1,4 +1,5 @@
 import os
+import sys
 import re
 import uuid
 import shutil
@@ -51,6 +52,39 @@ def upload_cookies(file: UploadFile = File(...)):
         f.write(content)
     return {"status": "ok", "message": "cookies.txt saved on server."}
 
+
+@app.post("/api/update-ytdlp")
+def update_ytdlp():
+    try:
+        res = subprocess.run(
+            [
+                sys.executable,
+                "-m",
+                "pip",
+                "install",
+                "--no-cache-dir",
+                "-U",
+                "yt-dlp[default]",
+                "bgutil-ytdlp-pot-provider",
+            ],
+            capture_output=True,
+            text=True,
+        )
+        if res.returncode != 0:
+            raise HTTPException(status_code=500, detail=res.stderr[-300:] or "Update failed.")
+        ver = subprocess.run(
+            [sys.executable, "-m", "yt_dlp", "--version"],
+            capture_output=True,
+            text=True,
+        )
+        return {
+            "status": "ok",
+            "message": f"Updated yt-dlp to {ver.stdout.strip() or 'latest'}!",
+        }
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=str(exc))
 
 @app.post("/api/download")
 def download_media(
