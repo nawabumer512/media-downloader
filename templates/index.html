@@ -123,20 +123,19 @@
 
       try {
         const res = await fetch(endpoint, { method: 'POST', body: new FormData(e.target) });
-        if (!res.ok) {
+   if (!res.ok) {
           const text = await res.text();
           let msg = 'Server error (' + res.status + ')';
           try {
             const parsed = JSON.parse(text);
             if (parsed.detail) msg = parsed.detail;
           } catch (_) {
-            if (res.status === 502 || res.status === 504) {
-              msg = 'Server woke up or timed out (HTTP ' + res.status + '). Try again or use a shorter clip.';
+            if (res.status === 502 || res.status === 504 || res.status === 524) {
+              msg = 'Server timed out (HTTP ' + res.status + '). Try a smaller file or lower quality.';
             }
           }
           throw new Error(msg);
         }
-
         const blob = await res.blob();
         const disp = res.headers.get('Content-Disposition') || '';
         const match = disp.match(/filename="?([^"]+)"?/);
