@@ -47,6 +47,23 @@ COOKIE_FILE = "/tmp/cookies.txt"
 os.makedirs(TMP_DIR, exist_ok=True)
 
 
+def init_cookies_from_env():
+    parts = [
+        os.getenv("YT_COOKIES", "").strip(),
+        os.getenv("YT_COOKIES_2", "").strip(),
+        os.getenv("YT_COOKIES_3", "").strip(),
+    ]
+    combined = "\n".join(p for p in parts if p)
+    if combined:
+        if not combined.startswith("# Netscape HTTP Cookie File"):
+            combined = "# Netscape HTTP Cookie File\n" + combined
+        with open(COOKIE_FILE, "w", encoding="utf-8", newline="\n") as f:
+            f.write(combined + "\n")
+
+
+init_cookies_from_env()
+
+
 def cleanup_files(*paths: str):
     for path in paths:
         try:
