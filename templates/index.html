@@ -3,13 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#08080e" id="meta-theme-color" />
+  <meta name="theme-color" content="#090910" id="meta-theme-color" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="PrismStudio" />
   <title>PrismStudio — Media &amp; Creator Suite</title>
 
-  <!-- Custom SVG Favicon -->
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%23ff0033'/%3E%3Cstop offset='50%25' stop-color='%23e1306c'/%3E%3Cstop offset='100%25' stop-color='%23f77737'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpolygon points='25,19 25,45 47,32' fill='%23ffffff'/%3E%3C/svg%3E" />
   <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%23ff0033'/%3E%3Cstop offset='50%25' stop-color='%23e1306c'/%3E%3Cstop offset='100%25' stop-color='%23f77737'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpolygon points='25,19 25,45 47,32' fill='%23ffffff'/%3E%3C/svg%3E" />
 
@@ -79,12 +78,10 @@
       color: var(--text-primary);
     }
 
-    /* Smooth, GPU-safe theme transition only on color/background properties */
     body, .glass-card, .nav-wrap, .tab-btn, input, select, .drop-zone, .cookie-pill, .theme-btn, .paste-btn, .btn-secondary {
       transition: background-color var(--ease), border-color var(--ease), color var(--ease);
     }
 
-    /* Temporarily disable backdrop-filter during theme swap so low-end mobile GPUs never lag */
     html.theme-switching .glass-card {
       backdrop-filter: none !important;
       -webkit-backdrop-filter: none !important;
@@ -112,7 +109,6 @@
       padding: 24px;
     }
 
-    /* Header Bar */
     .top-bar {
       display: flex;
       align-items: center;
@@ -145,9 +141,7 @@
       fill: #ffffff;
     }
 
-    .brand-text {
-      min-width: 0;
-    }
+    .brand-text { min-width: 0; }
 
     .brand-title {
       font-size: 1.2rem;
@@ -212,11 +206,8 @@
       place-items: center;
       cursor: pointer;
     }
-    .theme-btn:active {
-      transform: scale(0.94);
-    }
+    .theme-btn:active { transform: scale(0.94); }
 
-    /* Segmented Liquid Glass Navigation */
     .nav-wrap {
       background: var(--input-bg);
       border: 1px solid var(--input-border);
@@ -266,9 +257,7 @@
       flex-shrink: 0;
     }
 
-    .tab-btn:hover {
-      color: var(--text-primary);
-    }
+    .tab-btn:hover { color: var(--text-primary); }
 
     .tab-btn.active {
       background: var(--pill-active-bg);
@@ -277,21 +266,12 @@
       box-shadow: 0 3px 10px rgba(0, 0, 0, 0.14), var(--glass-highlight);
     }
 
-    .tab-btn.active svg {
-      stroke: #e1306c;
-    }
+    .tab-btn.active svg { stroke: #e1306c; }
 
-    /* Panels & Form Controls */
-    .panel {
-      display: none;
-    }
-    .panel.active {
-      display: block;
-    }
+    .panel { display: none; }
+    .panel.active { display: block; }
 
-    .field {
-      margin-bottom: 15px;
-    }
+    .field { margin-bottom: 15px; }
 
     .field-label {
       display: flex;
@@ -324,9 +304,7 @@
       outline: none;
     }
 
-    input[type="url"] {
-      padding-right: 68px;
-    }
+    input[type="url"] { padding-right: 68px; }
 
     input:focus, select:focus {
       border-color: #e1306c;
@@ -375,9 +353,7 @@
       background: var(--input-bg);
       cursor: pointer;
     }
-    .drop-zone:hover {
-      border-color: #e1306c;
-    }
+    .drop-zone:hover { border-color: #e1306c; }
     .drop-zone input[type="file"] {
       position: absolute;
       inset: 0;
@@ -415,13 +391,8 @@
       gap: 8px;
       box-shadow: 0 10px 24px -6px var(--brand-glow), inset 0 1px 0 rgba(255, 255, 255, 0.35);
     }
-    .btn-primary:active:not(:disabled) {
-      transform: scale(0.99);
-    }
-    .btn-primary:disabled {
-      opacity: 0.65;
-      cursor: not-allowed;
-    }
+    .btn-primary:active:not(:disabled) { transform: scale(0.99); }
+    .btn-primary:disabled { opacity: 0.65; cursor: not-allowed; }
 
     .btn-secondary {
       width: 100%;
@@ -438,6 +409,51 @@
       align-items: center;
       justify-content: center;
       gap: 8px;
+    }
+
+    /* Live Progress Card */
+    .progress-box {
+      display: none;
+      margin-top: 14px;
+      padding: 13px 14px;
+      border-radius: var(--radius-md);
+      background: var(--input-bg);
+      border: 1px solid var(--input-border);
+    }
+    .progress-box.show { display: block; }
+    .progress-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.81rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 8px;
+    }
+    .progress-stage {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .progress-pct {
+      color: #e1306c;
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+    }
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(128, 128, 150, 0.22);
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: var(--brand-grad);
+      transition: width 0.35s ease;
     }
 
     .divider {
@@ -477,9 +493,7 @@
       border-radius: 50%;
       animation: spin 0.75s linear infinite;
     }
-    @keyframes spin {
-      to { transform: rotate(360deg); }
-    }
+    @keyframes spin { to { transform: rotate(360deg); } }
 
     .footer-note {
       margin-top: 15px;
@@ -488,7 +502,6 @@
       color: var(--text-muted);
     }
 
-    /* Mobile Screen Adaptation (including 360px Infinix Hot 8) */
     @media (max-width: 520px) {
       .glass-card {
         backdrop-filter: blur(12px) saturate(140%);
@@ -496,38 +509,19 @@
         border-radius: 22px;
         padding: 15px;
       }
-      .brand-sub {
-        display: none;
-      }
-      .brand-title {
-        font-size: 1.12rem;
-      }
-      .grid-2 {
-        grid-template-columns: 1fr;
-        gap: 8px;
-      }
-      .tab-btn {
-        font-size: 0.69rem;
-        padding: 7px 2px;
-        gap: 3px;
-      }
-      .tab-btn svg {
-        width: 15px;
-        height: 15px;
-      }
-      .cookie-pill {
-        padding: 0 9px;
-      }
-      .cookie-pill span.pill-label {
-        display: none;
-      }
+      .brand-sub { display: none; }
+      .brand-title { font-size: 1.12rem; }
+      .grid-2 { grid-template-columns: 1fr; gap: 8px; }
+      .tab-btn { font-size: 0.69rem; padding: 7px 2px; gap: 3px; }
+      .tab-btn svg { width: 15px; height: 15px; }
+      .cookie-pill { padding: 0 9px; }
+      .cookie-pill span.pill-label { display: none; }
     }
   </style>
 </head>
 <body>
   <main class="page-shell">
     <section class="glass-card" aria-label="PrismStudio Media Suite">
-      <!-- Top Header -->
       <header class="top-bar">
         <div class="brand">
           <div class="brand-logo" aria-hidden="true">
@@ -564,7 +558,6 @@
         </div>
       </header>
 
-      <!-- Segmented Navigation -->
       <nav class="nav-wrap" role="tablist">
         <button type="button" class="tab-btn active" data-tab="download" onclick="switchTab('download')">
           <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
@@ -625,6 +618,17 @@
             <span>Download Media</span>
           </button>
         </form>
+
+        <div id="dl-progress-box" class="progress-box">
+          <div class="progress-head">
+            <span id="dl-progress-stage" class="progress-stage">Connecting...</span>
+            <span id="dl-progress-pct" class="progress-pct">0%</span>
+          </div>
+          <div class="progress-track">
+            <div id="dl-progress-fill" class="progress-fill"></div>
+          </div>
+        </div>
+
         <div id="toast-download" class="toast"></div>
       </div>
 
@@ -711,7 +715,7 @@
             <div class="drop-zone">
               <input type="file" name="file" accept=".txt,text/plain" required onchange="updateFileLabel(this, 'cookie-file-name')" />
               <span class="drop-title" id="cookie-file-name">Select your exported cookies.txt file</span>
-              <span class="drop-hint">Refreshes YouTube authentication after container sleep</span>
+              <span class="drop-hint">Refreshes YouTube authentication if needed</span>
             </div>
           </div>
 
@@ -823,6 +827,10 @@
 
     function showToast(id, type, message) {
       const el = document.getElementById(id);
+      if (!message) {
+        el.className = "toast";
+        return;
+      }
       el.className = `toast show ${type}`;
       el.textContent = message;
     }
@@ -834,6 +842,76 @@
         ? `<span class="spinner"></span><span>${loadingText}</span>`
         : `<span>${defaultText}</span>`;
     }
+
+    // Background Job Downloader with Live Progress Bar
+    document.getElementById("form-download").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const form = e.target;
+      const progressBox = document.getElementById("dl-progress-box");
+      const progressStage = document.getElementById("dl-progress-stage");
+      const progressPct = document.getElementById("dl-progress-pct");
+      const progressFill = document.getElementById("dl-progress-fill");
+
+      showToast("toast-download", "", "");
+      setLoading("btn-download", true, "Download Media", "Downloading...");
+      progressBox.classList.add("show");
+      progressStage.textContent = "Connecting to media source...";
+      progressPct.textContent = "2%";
+      progressFill.style.width = "2%";
+
+      try {
+        const startRes = await fetch("/api/start-download", {
+          method: "POST",
+          body: new FormData(form),
+        });
+        if (!startRes.ok) {
+          throw new Error(`Failed to start job (${startRes.status})`);
+        }
+        const { job_id } = await startRes.json();
+
+        await new Promise((resolve, reject) => {
+          const timer = setInterval(async () => {
+            try {
+              const statusRes = await fetch(`/api/job-status/${job_id}`);
+              if (!statusRes.ok) {
+                clearInterval(timer);
+                reject(new Error("Lost connection to download job."));
+                return;
+              }
+              const data = await statusRes.json();
+              const pct = Math.max(0, Math.min(100, Math.round(data.progress || 0)));
+              progressStage.textContent = data.stage || "Working...";
+              progressPct.textContent = `${pct}%`;
+              progressFill.style.width = `${pct}%`;
+
+              if (data.status === "ready") {
+                clearInterval(timer);
+                // Trigger native browser download directly so large videos don't exhaust mobile RAM
+                const a = document.createElement("a");
+                a.href = `/api/job-file/${job_id}`;
+                a.download = data.filename || "media_download";
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                showToast("toast-download", "success", `Saved: ${data.filename}`);
+                resolve();
+              } else if (data.status === "error") {
+                clearInterval(timer);
+                reject(new Error(data.stage || "Download failed."));
+              }
+            } catch (pollErr) {
+              clearInterval(timer);
+              reject(pollErr);
+            }
+          }, 1100);
+        });
+      } catch (err) {
+        progressBox.classList.remove("show");
+        showToast("toast-download", "error", err.message || "Download failed.");
+      } finally {
+        setLoading("btn-download", false, "Download Media", "Downloading...");
+      }
+    });
 
     function getFilenameFromHeader(disposition, fallback) {
       if (!disposition) return fallback;
@@ -884,7 +962,6 @@
       });
     }
 
-    handleFileDownloadForm("form-download", "/api/download", "btn-download", "toast-download", "Download Media", "Fetching & Embedding Art...", "media_download");
     handleFileDownloadForm("form-vid2mp3", "/api/convert-audio", "btn-vid2mp3", "toast-vid2mp3", "Extract MP3 Audio", "Extracting Audio...", "extracted_audio.mp3");
     handleFileDownloadForm("form-compress", "/api/compress-video", "btn-compress", "toast-compress", "Compress Video", "Compressing Video...", "compressed_video.mp4");
     handleFileDownloadForm("form-img2pdf", "/api/images-to-pdf", "btn-img2pdf", "toast-img2pdf", "Create Combined PDF", "Building PDF...", "combined_document.pdf");
