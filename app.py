@@ -48,7 +48,6 @@ TMP_DIR = "/tmp/media_work"
 COOKIE_FILE = "/tmp/cookies.txt"
 os.makedirs(TMP_DIR, exist_ok=True)
 
-# In-memory job tracker for live progress & timeout-free video downloads
 JOBS: Dict[str, Dict[str, Any]] = {}
 
 
@@ -158,9 +157,18 @@ def run_download_worker(job_id: str, url: str, mode: str, quality: str):
         if status == "downloading":
             total = d.get("total_bytes") or d.get("total_bytes_estimate") or 0
             downloaded = d.get("downloaded_bytes") or 0
-            pct = round((downloaded / total) * 100, 1) if total > 0 else 0.0
-            speed = d.get("_speed_str", "").strip()
-            eta = d.get("_eta_str", "").strip()
+            frag_idx = d.get("fragment_index") or 0
+            frag_cnt = d.get("fragment_count") or 0
+
+            if total > 0:
+                pct = round((downloaded / total) * 100, 1)
+            elif frag_cnt > 0:
+                pct = round((frag_idx / frag_cnt) * 100, 1)
+            else:
+                pct = min(job.get("progress", 5.0) + 1.5, 95.0)
+
+            speed = (d.get("_speed_str") or "").strip()
+            eta = (d.get("_eta_str") or "").strip()
             info_dict = d.get("info_dict") or {}
             vcodec = info_dict.get("vcodec", "none")
             stream_label = "Downloading video" if (mode == "video" and vcodec != "none") else "Downloading audio"
@@ -170,7 +178,7 @@ def run_download_worker(job_id: str, url: str, mode: str, quality: str):
             if eta:
                 detail += f" • ETA {eta}"
             job["status"] = "downloading"
-            job["progress"] = min(pct, 99.0)
+            job["progress"] = max(2.0, min(pct, 99.0))
             job["stage"] = detail
         elif status == "finished":
             job["status"] = "processing"
@@ -196,16 +204,18 @@ def run_download_worker(job_id: str, url: str, mode: str, quality: str):
         base_opts["cookiefile"] = COOKIE_FILE
 
     if mode == "audio":
-        bitrate = quality if quality in {"128", "192", "256", "320"} else "256"
+        # Always pull the highest-bitrate audio stream available and encode at best quality (320k / VBR 0)
+        mp3_quality = "0" if quality in {"best", "320"} else quality
         ydl_opts = {
             **base_opts,
             "writethumbnail": True,
             "format": "bestaudio/best",
+            "format_sort": ["abr", "asr"],
             "postprocessors": [
                 {
                     "key": "FFmpegExtractAudio",
                     "preferredcodec": "mp3",
-                    "preferredquality": bitrate,
+                    "preferredquality": mp3_quality,
                 },
                 {
                     "key": "FFmpegMetadata",
@@ -218,16 +228,18 @@ def run_download_worker(job_id: str, url: str, mode: str, quality: str):
             ],
         }
     else:
-        height = quality if quality in {"360", "480", "720", "1080"} else "720"
+        # Allow high-bitrate VP9/AV1/H.264 streams + highest bitrate audio, merged cleanly into MP4
+        if quality == "best":
+            fmt = "bestvideo+bestaudio/best"
+        else:
+            height = quality if quality in {"360", "480", "720", "1080", "1440", "2160"} else "1080"
+            fmt = f"bestvideo[height<={height}]+bestaudio/best[height<={height}]/best"
+
         ydl_opts = {
             **base_opts,
             "writethumbnail": True,
-            # Prefer standard H.264/AAC MP4 streams so ffmpeg remuxes quickly without heavy re-encoding
-            "format": (
-                f"bestvideo[height<={height}][vcodec^=avc1][ext=mp4]+bestaudio[ext=m4a]/"
-                f"bestvideo[height<={height}][ext=mp4]+bestaudio[ext=m4a]/"
-                f"best[height<={height}][ext=mp4]/best[height<={height}]"
-            ),
+            "format": fmt,
+            "format_sort": ["res", "fps", "vbr", "abr"],
             "merge_output_format": "mp4",
             "postprocessors": [
                 {
@@ -254,8 +266,10 @@ def run_download_worker(job_id: str, url: str, mode: str, quality: str):
         if not created:
             raise RuntimeError("No output file produced.")
 
-        # Pick the primary media file (ignore any stray thumbnail if present)
-        media_files = [f for f in created if os.path.splitext(f)[1].lower() in {".mp3", ".mp4", ".m4a", ".webm", ".mkv"}]
+        media_files = [
+            f for f in created
+            if os.path.splitext(f)[1].lower() in {".mp3", ".mp4", ".m4a", ".webm", ".mkv"}
+        ]
         file_path = media_files[0] if media_files else created[0]
         ext = os.path.splitext(file_path)[1]
 
@@ -287,7 +301,7 @@ def run_download_worker(job_id: str, url: str, mode: str, quality: str):
 def start_download(
     url: str = Form(...),
     mode: str = Form("audio"),
-    quality: str = Form("256"),
+    quality: str = Form("best"),
 ):
     cleanup_stale_jobs()
     job_id = uuid.uuid4().hex[:8]
@@ -386,7 +400,7 @@ def compress_video(
         "ffmpeg", "-y", "-i", in_path,
         "-vf", "scale='min(1280,iw)':-2",
         "-vcodec", "libx264", "-crf", crf, "-preset", "ultrafast",
-        "-acodec", "aac", "-b:a", "96k",
+        "-acodec", "aac", "-b:a", "128k",
         "-movflags", "+faststart",
         out_path,
     ]
