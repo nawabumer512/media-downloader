@@ -4,9 +4,11 @@ import os
 import sys
 import re
 import uuid
+import time
 import shutil
+import threading
 import subprocess
-from typing import List
+from typing import List, Dict, Any
 from fastapi import FastAPI, Request, UploadFile, File, Form, BackgroundTasks, HTTPException
 from fastapi.responses import HTMLResponse, FileResponse, Response
 from fastapi.templating import Jinja2Templates
@@ -46,6 +48,9 @@ TMP_DIR = "/tmp/media_work"
 COOKIE_FILE = "/tmp/cookies.txt"
 os.makedirs(TMP_DIR, exist_ok=True)
 
+# In-memory job tracker for live progress & timeout-free video downloads
+JOBS: Dict[str, Dict[str, Any]] = {}
+
 
 def init_cookies_from_env():
     parts = [
@@ -71,6 +76,15 @@ def cleanup_files(*paths: str):
                 os.remove(path)
         except OSError:
             pass
+
+
+def cleanup_stale_jobs():
+    now = time.time()
+    stale_ids = [jid for jid, job in JOBS.items() if now - job.get("updated_at", now) > 1800]
+    for jid in stale_ids:
+        job = JOBS.pop(jid, None)
+        if job and job.get("files"):
+            cleanup_files(*job["files"])
 
 
 def safe_name(name: str) -> str:
@@ -132,22 +146,45 @@ def update_ytdlp():
         raise HTTPException(status_code=500, detail=str(exc))
 
 
-@app.post("/api/download")
-def download_media(
-    background_tasks: BackgroundTasks,
-    url: str = Form(...),
-    mode: str = Form("audio"),
-    quality: str = Form("256"),
-):
-    job_id = uuid.uuid4().hex[:8]
+def run_download_worker(job_id: str, url: str, mode: str, quality: str):
     out_template = os.path.join(TMP_DIR, f"{job_id}_%(title).60s.%(ext)s")
 
-    base_opts = {
+    def progress_hook(d: Dict[str, Any]):
+        job = JOBS.get(job_id)
+        if not job:
+            return
+        job["updated_at"] = time.time()
+        status = d.get("status")
+        if status == "downloading":
+            total = d.get("total_bytes") or d.get("total_bytes_estimate") or 0
+            downloaded = d.get("downloaded_bytes") or 0
+            pct = round((downloaded / total) * 100, 1) if total > 0 else 0.0
+            speed = d.get("_speed_str", "").strip()
+            eta = d.get("_eta_str", "").strip()
+            info_dict = d.get("info_dict") or {}
+            vcodec = info_dict.get("vcodec", "none")
+            stream_label = "Downloading video" if (mode == "video" and vcodec != "none") else "Downloading audio"
+            detail = f"{stream_label} ({pct:.0f}%)"
+            if speed:
+                detail += f" • {speed}"
+            if eta:
+                detail += f" • ETA {eta}"
+            job["status"] = "downloading"
+            job["progress"] = min(pct, 99.0)
+            job["stage"] = detail
+        elif status == "finished":
+            job["status"] = "processing"
+            job["progress"] = 99.0
+            job["stage"] = "Merging & embedding cover art..."
+
+    base_opts: Dict[str, Any] = {
         "outtmpl": out_template,
         "quiet": True,
         "no_warnings": True,
         "nocheckcertificate": True,
-        "writethumbnail": True,
+        "noplaylist": True,
+        "concurrent_fragment_downloads": 4,
+        "progress_hooks": [progress_hook],
         "js_runtimes": {"node": {}},
         "extractor_args": {
             "youtubepot-bgutilhttp": {
@@ -159,9 +196,10 @@ def download_media(
         base_opts["cookiefile"] = COOKIE_FILE
 
     if mode == "audio":
-        bitrate = quality if quality in {"128", "192", "256", "320"} else "192"
+        bitrate = quality if quality in {"128", "192", "256", "320"} else "256"
         ydl_opts = {
             **base_opts,
+            "writethumbnail": True,
             "format": "bestaudio/best",
             "postprocessors": [
                 {
@@ -183,7 +221,13 @@ def download_media(
         height = quality if quality in {"360", "480", "720", "1080"} else "720"
         ydl_opts = {
             **base_opts,
-            "format": f"bestvideo[height<={height}][ext=mp4]+bestaudio[ext=m4a]/best[height<={height}][ext=mp4]/best[height<={height}]",
+            "writethumbnail": True,
+            # Prefer standard H.264/AAC MP4 streams so ffmpeg remuxes quickly without heavy re-encoding
+            "format": (
+                f"bestvideo[height<={height}][vcodec^=avc1][ext=mp4]+bestaudio[ext=m4a]/"
+                f"bestvideo[height<={height}][ext=mp4]+bestaudio[ext=m4a]/"
+                f"best[height<={height}][ext=mp4]/best[height<={height}]"
+            ),
             "merge_output_format": "mp4",
             "postprocessors": [
                 {
@@ -208,12 +252,22 @@ def download_media(
             if f.startswith(f"{job_id}_")
         ]
         if not created:
-            raise HTTPException(status_code=500, detail="No output file produced.")
+            raise RuntimeError("No output file produced.")
 
-        file_path = created[0]
+        # Pick the primary media file (ignore any stray thumbnail if present)
+        media_files = [f for f in created if os.path.splitext(f)[1].lower() in {".mp3", ".mp4", ".m4a", ".webm", ".mkv"}]
+        file_path = media_files[0] if media_files else created[0]
         ext = os.path.splitext(file_path)[1]
-        background_tasks.add_task(cleanup_files, *created)
-        return FileResponse(file_path, filename=f"{title}{ext}")
+
+        JOBS[job_id].update({
+            "status": "ready",
+            "progress": 100.0,
+            "stage": "Ready! Starting browser download...",
+            "file_path": file_path,
+            "filename": f"{title}{ext}",
+            "files": created,
+            "updated_at": time.time(),
+        })
     except Exception as exc:
         leftovers = [
             os.path.join(TMP_DIR, f)
@@ -221,7 +275,57 @@ def download_media(
             if f.startswith(f"{job_id}_")
         ]
         cleanup_files(*leftovers)
-        raise HTTPException(status_code=400, detail=str(exc))
+        JOBS[job_id].update({
+            "status": "error",
+            "progress": 0.0,
+            "stage": str(exc),
+            "updated_at": time.time(),
+        })
+
+
+@app.post("/api/start-download")
+def start_download(
+    url: str = Form(...),
+    mode: str = Form("audio"),
+    quality: str = Form("256"),
+):
+    cleanup_stale_jobs()
+    job_id = uuid.uuid4().hex[:8]
+    JOBS[job_id] = {
+        "status": "starting",
+        "progress": 2.0,
+        "stage": "Connecting to media source...",
+        "updated_at": time.time(),
+    }
+    thread = threading.Thread(
+        target=run_download_worker,
+        args=(job_id, url.strip(), mode, quality),
+        daemon=True,
+    )
+    thread.start()
+    return {"job_id": job_id}
+
+
+@app.get("/api/job-status/{job_id}")
+def job_status(job_id: str):
+    job = JOBS.get(job_id)
+    if not job:
+        raise HTTPException(status_code=404, detail="Job expired or not found.")
+    return {
+        "status": job["status"],
+        "progress": job["progress"],
+        "stage": job["stage"],
+        "filename": job.get("filename", ""),
+    }
+
+
+@app.get("/api/job-file/{job_id}")
+def job_file(job_id: str, background_tasks: BackgroundTasks):
+    job = JOBS.pop(job_id, None)
+    if not job or job.get("status") != "ready" or not os.path.exists(job.get("file_path", "")):
+        raise HTTPException(status_code=404, detail="File not ready or already downloaded.")
+    background_tasks.add_task(cleanup_files, *job.get("files", [job["file_path"]]))
+    return FileResponse(job["file_path"], filename=job["filename"])
 
 
 @app.post("/api/convert-audio")
