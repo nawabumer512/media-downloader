@@ -411,7 +411,7 @@
       gap: 8px;
     }
 
-    /* Live Progress Card */
+    /* Live Progress Bar */
     .progress-box {
       display: none;
       margin-top: 14px;
@@ -443,7 +443,7 @@
     }
     .progress-track {
       width: 100%;
-      height: 8px;
+      height: 9px;
       border-radius: 999px;
       background: rgba(128, 128, 150, 0.22);
       overflow: hidden;
@@ -453,7 +453,7 @@
       width: 0%;
       border-radius: 999px;
       background: var(--brand-grad);
-      transition: width 0.35s ease;
+      transition: width 0.3s ease;
     }
 
     .divider {
@@ -598,16 +598,16 @@
             <div class="field">
               <label class="field-label" for="dl-mode"><span>Format</span></label>
               <select id="dl-mode" name="mode" onchange="syncQualityOptions()">
-                <option value="audio">Audio (MP3 + Cover Art)</option>
-                <option value="video">Video (MP4 + Metadata)</option>
+                <option value="audio">Audio (MP3 + Best Sound)</option>
+                <option value="video">Video (MP4 + Best Sound)</option>
               </select>
             </div>
 
             <div class="field">
               <label class="field-label" for="dl-quality"><span>Quality</span></label>
               <select id="dl-quality" name="quality">
-                <option value="320">320 kbps (Studio)</option>
-                <option value="256" selected>256 kbps (Recommended)</option>
+                <option value="best" selected>Best Available (320k Studio)</option>
+                <option value="256">256 kbps (High)</option>
                 <option value="192">192 kbps (Balanced)</option>
                 <option value="128">128 kbps (Compact)</option>
               </select>
@@ -785,15 +785,16 @@
       const quality = document.getElementById("dl-quality");
       if (mode === "audio") {
         quality.innerHTML = `
-          <option value="320">320 kbps (Studio)</option>
-          <option value="256" selected>256 kbps (Recommended)</option>
+          <option value="best" selected>Best Available (320k Studio)</option>
+          <option value="256">256 kbps (High)</option>
           <option value="192">192 kbps (Balanced)</option>
           <option value="128">128 kbps (Compact)</option>
         `;
       } else {
         quality.innerHTML = `
-          <option value="1080">1080p Full HD (MP4)</option>
-          <option value="720" selected>720p HD (Recommended)</option>
+          <option value="1080" selected>1080p Full HD (High Bitrate)</option>
+          <option value="best">Maximum Available (Up to 4K)</option>
+          <option value="720">720p HD (Balanced)</option>
           <option value="480">480p Data Saver</option>
           <option value="360">360p Compact</option>
         `;
@@ -886,7 +887,6 @@
 
               if (data.status === "ready") {
                 clearInterval(timer);
-                // Trigger native browser download directly so large videos don't exhaust mobile RAM
                 const a = document.createElement("a");
                 a.href = `/api/job-file/${job_id}`;
                 a.download = data.filename || "media_download";
@@ -903,7 +903,7 @@
               clearInterval(timer);
               reject(pollErr);
             }
-          }, 1100);
+          }, 900);
         });
       } catch (err) {
         progressBox.classList.remove("show");
